@@ -1,0 +1,141 @@
+# Stack de desarrollo local de nuevo-crm (misma forma que wasin-lite).
+#
+#   docker compose up -d
+#   npm run dev            (Vite en el host, puerto 5182)
+#
+# App en http://localhost:8030 · Reverb en ws://localhost:8084 · MySQL en :3309
+# No chocan con wasin-lite (8020/8082/3308/5181) ni con el ERP.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # La red por defecto de Docker no resuelve DNS en esta máquina.
+      network: host
+      args:
+        user: www
+        uid: 1000
+    image: nuevo-crm-php
+    container_name: nuevocrm_app
+    restart: unless-stopped
+    working_dir: /var/www/nuevo-crm
+    volumes:
+      - .:/var/www/nuevo-crm
+      - ./docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    # Dentro de la red de Docker, Reverb no está en localhost: el navegador sigue
+    # usando VITE_REVERB_HOST=localhost del .env, PHP habla con el contenedor.
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      REVERB_HOST: reverb
+      REVERB_PORT: 8080
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - nuevocrm_network
+
+  nginx:
+    image: nginx:alpine
+    container_name: nuevocrm_nginx
+    restart: unless-stopped
+    ports:
+      - "8030:80"
+    volumes:
+      - .:/var/www/nuevo-crm
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - nuevocrm_network
+
+  mysql:
+    image: mysql:8.0
+    container_name: nuevocrm_mysql
+    restart: unless-stopped
+    ports:
+      - "3309:3306"
+    environment:
+      MYSQL_DATABASE: nuevo_crm
+      MYSQL_USER: nuevocrm
+      MYSQL_PASSWORD: nuevocrm
+      MYSQL_ROOT_PASSWORD: root
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - nuevocrm_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - nuevocrm_network
+
+  # Websockets: Reverb.
+  reverb:
+    image: nuevo-crm-php
+    container_name: nuevocrm_reverb
+    restart: unless-stopped
+    working_dir: /var/www/nuevo-crm
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    ports:
+      - "8084:8080"
+    volumes:
+      - .:/var/www/nuevo-crm
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+    depends_on:
+      - app
+    networks:
+      - nuevocrm_network
+
+  # Scheduler: corre las tareas programadas de routes/console.php.
+  scheduler:
+    image: nuevo-crm-php
+    container_name: nuevocrm_scheduler
+    restart: unless-stopped
+    working_dir: /var/www/nuevo-crm
+    command: php artisan schedule:work
+    volumes:
+      - .:/var/www/nuevo-crm
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      REVERB_HOST: reverb
+      REVERB_PORT: 8080
+    depends_on:
+      - app
+    networks:
+      - nuevocrm_network
+
+  # Colas: los eventos de broadcast y los trabajos en segundo plano.
+  queue:
+    image: nuevo-crm-php
+    container_name: nuevocrm_queue
+    restart: unless-stopped
+    working_dir: /var/www/nuevo-crm
+    command: php artisan queue:work --tries=3 --timeout=90
+    volumes:
+      - .:/var/www/nuevo-crm
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      REVERB_HOST: reverb
+      REVERB_PORT: 8080
+    depends_on:
+      - app
+    networks:
+      - nuevocrm_network
+
+volumes:
+  nuevocrm_mysql_data:
+
+networks:
+  # Subred fija: Docker ya repartió todas las automáticas en esta máquina.
+  nuevocrm_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.99.30.0/24
