@@ -32,6 +32,19 @@ Login de prueba: `ti@wasin.ai`, la clave está en credenciales («nuevo-crm · u
 - Docker se quedó sin subredes automáticas: la red usa `10.99.30.0/24` fija (wasin-lite usa la `.20`).
 - `php artisan queue:restart` apaga `nuevocrm_queue` y no vuelve solo: usa `docker restart nuevocrm_queue`.
 
+## Hanami UI
+
+- Viene del monorepo local `~/root/personal/hanami-ui` (sobre ui-sdk, `@ui-sdk/*` 0.1.0-beta.24). `@hanami/ui`,
+  `@hanami/estilos` y `@hanami/devtools` están como `file:../hanami-ui/packages/*` (enlaces, no copias);
+  `vite.config.js` hace `dedupe` de React y `@ui-sdk/*` para que haya una sola copia.
+- Se importa por componente: `import { Button } from '@hanami/ui/button'`, `import { Select } from '@hanami/ui'`
+  (Select con `label` + `items`). Nunca desde `@ui-sdk/react` directo.
+- Los estilos (`clean/v2`) sólo aplican dentro de `<HanamiZona>` (`@/components/hanami-zona`), que sigue el modo oscuro.
+- En desarrollo `resources/js/lib/agente.ts` crea el puente: `window.agent` (`snapshot()`, `act()`, `query()`),
+  `window.historial` (deshacer lo del agente), herramientas WebMCP y la barra «Agente» abajo a la derecha.
+- **Las pantallas nuevas se hacen con `@hanami/ui`**, para que el agente pueda leerlas y operarlas. Cada control con
+  nombre visible y único; lo que borra o no se deshace, con `data-agent-confirm="¿…?"`; lo privado, en `data-agent-hidden`.
+
 ## Diseño
 
 - Tokens semánticos, nunca colores raw de Tailwind: `bg-primary`, `bg-success`, `bg-danger`, `bg-warning`, `bg-muted`…

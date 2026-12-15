@@ -1,4 +1,50 @@
+@import '@fontsource-variable/nunito-sans';
+@import '@ui-sdk/core/layer.css';
 @import 'tailwindcss';
+/* Hanami UI: sus reglas sólo aplican dentro de [data-estilo] (ver components/hanami-zona.tsx). En la capa
+   components, para que las clases de Tailwind sigan ganándole. */
+@import '@hanami/estilos/clean.css' layer(components);
+@import '@hanami/ui/styles.css' layer(components);
+/* clean.css trae sus propios tokens y su fuente: la app y cada HanamiZona se quedan con los de nuevo-crm.
+   [data-estilo][data-tema] para ganarle a su regla de tema oscuro. */
+@layer components {
+    :where(:root) {
+        --font-sans: 'Nunito Sans Variable', 'Nunito Sans', ui-sans-serif, system-ui, sans-serif;
+    }
+    [data-estilo][data-tema] {
+        --font-sans: inherit;
+        --background: inherit;
+        --foreground: inherit;
+        --card: inherit;
+        --border: inherit;
+        --input: inherit;
+        --ring: inherit;
+        --primary: inherit;
+        --primary-foreground: inherit;
+        --accent: inherit;
+        --accent-foreground: inherit;
+        --muted: inherit;
+        --muted-foreground: inherit;
+        --success: inherit;
+        --warning: inherit;
+        --danger: inherit;
+        --purple: inherit;
+        --info: inherit;
+        --radius-control: inherit;
+    }
+    [data-estilo] :is(.hui-select, .hui-select-popup, .hui-select-popup *) {
+        --hui-bg: var(--card);
+        --hui-fg: var(--foreground);
+        --hui-muted: var(--muted-foreground);
+        --hui-border: var(--border);
+        --hui-hover: var(--accent);
+        --hui-accent: var(--ring);
+    }
+    [data-estilo] .hui-select-label {
+        font: inherit;
+        font-size: 0.75rem;
+    }
+}
 
 @plugin 'tailwindcss-animate';
 
@@ -7,9 +53,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Nunito Sans Variable', 'Nunito Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
+    --radius-control: calc(var(--ui-button-corner) * var(--ui-control-corner-scale));
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -34,6 +80,29 @@
 
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
+
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-danger: var(--danger);
+    --color-purple: var(--purple);
+    --color-info: var(--info);
+    --color-crema: var(--crema);
+
+    --animate-crecer: crecer 320ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+    @keyframes crecer {
+        from {
+            transform: scaleY(0);
+        }
+    }
+
+    --animate-aparecer: aparecer 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+    @keyframes aparecer {
+        from {
+            opacity: 0;
+        }
+    }
 
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
@@ -83,8 +152,14 @@
     --card-foreground: hsl(0, 0%, 3.9%);
     --popover: hsl(0, 0%, 100%);
     --popover-foreground: hsl(0, 0%, 3.9%);
-    --primary: hsl(0, 0%, 9%);
-    --primary-foreground: hsl(0, 0%, 98%);
+    --primary: #0f3b2c;
+    --primary-foreground: #fff6de;
+    --crema: #fff6de;
+    --success: #3f7f62;
+    --warning: #8a5f00;
+    --danger: #c4504f;
+    --purple: #5b2a8c;
+    --info: #2b6a99;
     --secondary: hsl(0, 0%, 96.1%);
     --secondary-foreground: hsl(0, 0%, 9%);
     --muted: hsl(0, 0%, 96.1%);
@@ -95,21 +170,34 @@
     --destructive-foreground: hsl(0, 0%, 98%);
     --border: hsl(0, 0%, 92.8%);
     --input: hsl(0, 0%, 89.8%);
-    --ring: hsl(0, 0%, 3.9%);
+    --ring: #0f3b2c;
     --chart-1: hsl(12, 76%, 61%);
     --chart-2: hsl(173, 58%, 39%);
     --chart-3: hsl(197, 37%, 24%);
     --chart-4: hsl(43, 74%, 66%);
     --chart-5: hsl(27, 87%, 67%);
     --radius: 0.5rem;
-    --sidebar-background: hsl(0, 0%, 98%);
-    --sidebar-foreground: hsl(240, 5.3%, 30%);
+    --radius-r-lg: 1rem;
+    --ui-control-corner-scale: 1;
+    --ui-button-corner: calc(var(--radius-r-lg) * 1.25);
+    --sidebar-background: hsl(0, 0%, 97%);
+    --sidebar-foreground: #1c2024;
     --sidebar-primary: hsl(0, 0%, 10%);
     --sidebar-primary-foreground: hsl(0, 0%, 98%);
-    --sidebar-accent: hsl(0, 0%, 94%);
-    --sidebar-accent-foreground: hsl(0, 0%, 30%);
-    --sidebar-border: hsl(0, 0%, 91%);
+    --sidebar-accent: rgb(196 197 198 / 0.22);
+    --sidebar-accent-foreground: #1c2024;
+    --sidebar-border: hsl(0, 0%, 91.8%);
     --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+
+    /* Movimiento (los mismos valores que resources/js/lib/movimiento.ts). Salida fuerte para lo que entra o se va,
+       ida y vuelta para lo que se mueve en pantalla. */
+    --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-mueve: cubic-bezier(0.77, 0, 0.175, 1);
+
+    /* Esqueletos de Skullet: el gris de la app, con un brillo suave que cruza. */
+    --skullet-base: color-mix(in oklab, var(--foreground) 7%, transparent);
+    --skullet-highlight: rgb(255 255 255 / 0.6);
+    --skullet-radius: 6px;
 }
 
 .dark {
@@ -119,8 +207,14 @@
     --card-foreground: hsl(0, 0%, 98%);
     --popover: hsl(0, 0%, 3.9%);
     --popover-foreground: hsl(0, 0%, 98%);
-    --primary: hsl(0, 0%, 98%);
-    --primary-foreground: hsl(0, 0%, 9%);
+    --primary: #fff6de;
+    --primary-foreground: #0f3b2c;
+    --crema: #fff6de;
+    --success: #5bd69a;
+    --warning: #f5c451;
+    --danger: #fb7185;
+    --purple: #c9b3e6;
+    --info: #7cc4f0;
     --secondary: hsl(0, 0%, 14.9%);
     --secondary-foreground: hsl(0, 0%, 98%);
     --muted: hsl(0, 0%, 6.9%);
@@ -145,6 +239,8 @@
     --sidebar-accent-foreground: hsl(240, 4.8%, 95.9%);
     --sidebar-border: hsl(0, 0%, 15.9%);
     --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+    --skullet-base: color-mix(in oklab, var(--foreground) 9%, transparent);
+    --skullet-highlight: color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 @layer base {
@@ -154,5 +250,150 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/* Insignia: pastilla con fondo del tono, borde algo más fuerte y brillo blanco arriba por dentro.
+   El tono llega en --tono (ver components/insignia.tsx). */
+@utility insignia {
+    background-color: color-mix(in oklab, var(--tono) 12%, var(--background));
+    border: 1px solid color-mix(in oklab, var(--tono) 30%, var(--background));
+    color: color-mix(in oklab, var(--tono) 90%, var(--foreground));
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 80%, transparent);
+}
+
+.dark .insignia {
+    background-color: color-mix(in oklab, var(--tono) 18%, var(--background));
+    border-color: color-mix(in oklab, var(--tono) 40%, var(--background));
+    color: var(--tono);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 12%, transparent);
+}
+
+/* En desarrollo, la barra del Agente y el probador de fuentes van fijos abajo: en móvil la app
+   termina sobre ellas para que no tapen la caja de responder (ver app.tsx). */
+@media (max-width: 767px) {
+    .con-barras-dev {
+        --reserva-dev: 52px;
+    }
+}
+
+/* El widget va abajo a la derecha; en desarrollo, sobre la barra del Agente. */
+.widget-chat {
+    bottom: 1.25rem;
+}
+
+.con-barras-dev .widget-chat {
+    bottom: 4.25rem;
+}
+
+/* El iframe de `public/widget.js` en la demo. */
+.con-barras-dev iframe[title='Chat'] {
+    bottom: 3rem !important;
+}
+
+/* ── Movimiento de Hanami ───────────────────────────────────────────────────────────────────────────────────────────
+   clean/v2 abre y cierra los popups de golpe. ui-sdk marca el primer cuadro con [data-starting-style] y la salida con
+   [data-ending-style] (y espera a que termine antes de desmontar): con eso basta una transición. El cajón ya trae la
+   suya. Con «reducir movimiento» clean/v2 apaga las transiciones. */
+
+/* Menús, selects, popovers y tooltips: crecen desde el lado del botón que los abrió. */
+[popover]:is([data-slot$='-content'], [data-slot$='-popup']):not([role='dialog'], [role='alertdialog'], [data-slot^='drawer']) {
+    transform-origin: top center;
+    transition:
+        opacity 150ms var(--ease-salida),
+        scale 150ms var(--ease-salida),
+        display 150ms allow-discrete,
+        overlay 150ms allow-discrete;
+
+    &[data-side='top'] {
+        transform-origin: bottom center;
+    }
+    &[data-side='left'] {
+        transform-origin: center right;
+    }
+    &[data-side='right'] {
+        transform-origin: center left;
+    }
+    &[data-side='bottom'][data-align='start'] {
+        transform-origin: top left;
+    }
+    &[data-side='bottom'][data-align='end'] {
+        transform-origin: top right;
+    }
+    &[data-side='top'][data-align='start'] {
+        transform-origin: bottom left;
+    }
+    &[data-side='top'][data-align='end'] {
+        transform-origin: bottom right;
+    }
+
+    &[data-starting-style] {
+        opacity: 0;
+        scale: 0.96;
+    }
+    &[data-ending-style] {
+        opacity: 0;
+        scale: 0.98;
+        transition-duration: 100ms;
+    }
+}
+
+/* Diálogos: centrados, sin origen en el botón. Entran algo más lento de lo que se van. */
+[popover]:is([role='dialog'], [role='alertdialog']):not([data-slot^='drawer']) {
+    transition:
+        opacity 200ms var(--ease-salida),
+        scale 200ms var(--ease-salida),
+        display 200ms allow-discrete,
+        overlay 200ms allow-discrete;
+
+    &[data-starting-style] {
+        opacity: 0;
+        scale: 0.96;
+    }
+    &[data-ending-style] {
+        opacity: 0;
+        scale: 0.98;
+        transition-duration: 140ms;
+    }
+}
+
+[popover][data-slot='dialog-backdrop'] {
+    transition:
+        opacity 200ms var(--ease-salida),
+        display 200ms allow-discrete,
+        overlay 200ms allow-discrete;
+
+    &:is([data-starting-style], [data-ending-style]) {
+        opacity: 0;
+    }
+    &[data-ending-style] {
+        transition-duration: 140ms;
+    }
+}
+
+/* Botones: se hunden apenas al presionarlos (los del popup, los ítems y las pestañas no). */
+[data-estilo] button:not(:disabled, [role='tab'], [role='menuitem'], [role='option'], [role='switch'], [role='checkbox'], [role='radio']) {
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease,
+        scale 120ms var(--ease-salida);
+
+    &:active {
+        scale: 0.97;
+    }
+}
+
+/* Los avisos de estado («Guardado», «Contacto creado») bajan un poco al aparecer. */
+@media (prefers-reduced-motion: no-preference) {
+    [role='status']:not([skullet-status]) {
+        animation: aviso 220ms var(--ease-salida) both;
+    }
+}
+
+@keyframes aviso {
+    from {
+        opacity: 0;
+        translate: 0 -4px;
     }
 }

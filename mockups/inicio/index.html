@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inicio · nuevo-crm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --background: #ffffff;
+    --foreground: #1c1b22;
+    --muted: #f6f5f8;
+    --ghost: #f8f7fa;
+    --muted-foreground: #6e6b78;
+    --border: #e7e4ec;
+    --primary: #5b2a8c;
+    --primary-soft: #dcccef;
+    --primary-mid: #9d6fd0;
+    --primary-light: #c9b3e6;
+    --success: #4f9a78;
+    --danger: #c4504f;
+    --dark: #3b3a40;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Outfit', system-ui, sans-serif;
+    color: var(--foreground);
+    background: var(--background);
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 1168px; margin: 0 auto; padding: 40px 24px 80px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .top h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+  .top time { color: var(--muted-foreground); font-size: 14px; }
+
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin: 40px 0 14px; }
+  h2 { margin: 0; font-size: 18px; font-weight: 600; }
+
+  .segmented { display: flex; background: var(--muted); border: 1px solid var(--border); border-radius: 12px; padding: 3px; }
+  .segmented button { border: 0; background: transparent; padding: 6px 10px; border-radius: 9px; font-size: 14px; color: var(--muted-foreground); transition: background-color 150ms ease, color 150ms ease; }
+  .segmented button[aria-pressed="true"] { background: var(--background); color: var(--foreground); box-shadow: 0 0 0 1px var(--border); }
+
+  /* Métricas */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .metric {
+    display: flex; flex-direction: column; text-align: left;
+    background: var(--muted); border: 1px solid var(--border); border-radius: 16px;
+    padding: 4px; transition: transform 160ms ease, border-color 160ms ease;
+  }
+  .metric:active { transform: scale(0.98); }
+  .metric .body { background: var(--background); border: 1px solid var(--border); border-radius: 13px; padding: 16px 12px 12px; height: 156px; display: flex; flex-direction: column; }
+  .metric .value { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .metric .sub { font-size: 14px; color: var(--muted-foreground); margin-top: 2px; }
+  .metric .prev { font-size: 12px; color: var(--muted-foreground); margin-top: 2px; }
+  .metric .foot { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 4px 10px; font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
+  .chev { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: var(--background); border: 1px solid var(--border); }
+  .metric.active { background: var(--primary); border-color: var(--primary); }
+  .metric.active .body { border-color: var(--primary); }
+  .metric.active .foot { color: #fff; }
+  .metric.active .chev { background: rgba(255,255,255,.15); border-color: transparent; color: #fff; }
+
+  .bars { margin-top: auto; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; align-items: end; height: 48px; border-bottom: 1.5px dashed var(--primary-light); }
+  .bars.flat { border-bottom: 2px solid var(--primary-soft); }
+  .bars span { display: block; border-radius: 2px 2px 0 0; background: var(--primary-soft); transform-origin: bottom; animation: crecer 500ms cubic-bezier(.22,1,.36,1) both; }
+  .bars span.ghost { background: var(--ghost); }
+  .bars span.on { background: var(--primary); }
+  .bars span.zero { height: 2px !important; background: var(--primary-light); border-radius: 0; }
+  .bars.success { border-bottom-color: var(--success); }
+  .bars.success span.zero { background: transparent; }
+  @keyframes crecer { from { transform: scaleY(0); } }
+
+  /* Medio */
+  .mid { display: grid; grid-template-columns: 1fr 350px; gap: 48px; margin-top: 54px; }
+  .mid p { color: var(--muted-foreground); font-size: 15px; margin: 22px 0 0; }
+
+  .agent {
+    border-radius: 24px; padding: 22px 20px 24px; color: #fff;
+    background: linear-gradient(180deg, #4b4a51 0%, #57555d 55%, #5a5266 100%);
+    box-shadow: 0 20px 40px -20px rgba(28,27,34,.5);
+  }
+  .agent h3 { margin: 0 0 14px; font-size: 14px; font-weight: 600; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; background: #f2f1f4; color: var(--foreground); border-radius: 14px; padding: 12px; }
+  .avatar { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #8a5a3c, #3b2a22); display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #fff; }
+  .avatar .wa { position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px; border-radius: 50%; background: #25d366; border: 2px solid #f2f1f4; }
+  .msg small { display: block; font-size: 12px; color: var(--muted-foreground); }
+  .msg span { font-size: 15px; }
+  .link { height: 34px; margin-left: 28px; border-left: 2px dotted rgba(255,255,255,.45); }
+  .action { display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,.35); border-radius: 12px; padding: 11px 12px 11px 14px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.04); }
+  .action .check { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; background: var(--primary-light); display: grid; place-items: center; color: var(--primary); }
+  .log { display: flex; gap: 18px; margin-top: 26px; font-size: 14px; color: rgba(255,255,255,.85); }
+  .log time { color: rgba(255,255,255,.5); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  /* Abajo */
+  .bottom { display: grid; grid-template-columns: 1fr 350px; gap: 36px; margin-top: 56px; }
+  .row-head { display: flex; justify-content: space-between; align-items: center; }
+  .row-head h2 { display: flex; align-items: center; gap: 6px; }
+  .ghost-link { border: 0; background: none; color: var(--muted-foreground); font-size: 14px; display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+  .ghost-link:hover { color: var(--foreground); }
+
+  .pipeline { display: flex; gap: 4px; margin-top: 26px; }
+  .stage { min-width: 0; }
+  .stage .name { font-size: 14px; color: var(--muted-foreground); padding-left: 2px; }
+  .stage .count { font-size: 17px; font-weight: 600; padding-left: 2px; margin: 4px 0 12px; font-variant-numeric: tabular-nums; }
+  .stage .bar { height: 9px; border-radius: 3px; }
+  .stage.gap { margin-left: 32px; }
+  .agenda p { color: var(--muted-foreground); font-size: 15px; margin: 26px 0 0; }
+
+  @media (max-width: 900px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .mid, .bottom { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bars span { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Buenas tardes, Jos</h1>
+    <time id="hoy">Lunes 14 de diciembre</time>
+  </header>
+
+  <div class="section-head">
+    <h2>Cómo anduvo el agente</h2>
+    <div class="segmented" role="group" aria-label="Rango">
+      <button aria-pressed="true" data-rango="7">7 días</button>
+      <button aria-pressed="false" data-rango="30">30 días</button>
+    </div>
+  </div>
+
+  <section class="metrics" id="metricas"></section>
+
+  <section class="mid">
+    <div>
+      <h2>Para ti ahora</h2>
+      <p>Nada te espera. El agente se encarga de lo que entra.</p>
+    </div>
+    <aside class="agent">
+      <h3>Tu agente</h3>
+      <div class="msg">
+        <div class="avatar">DR<i class="wa"></i></div>
+        <div><small>Diego Rojas</small><span>quiero un cóctel para 20 personas</span></div>
+      </div>
+      <div class="link"></div>
+      <div class="action">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01"/></svg>
+        Movió a Diego a Calificado
+        <span class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span>
+      </div>
+      <div class="log"><time>18:36</time>Movió a Camila a Calificado</div>
+    </aside>
+  </section>
+
+  <section class="bottom">
+    <div>
+      <div class="row-head">
+        <h2>Ventas <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h2>
+        <button class="ghost-link">Abrir tablero <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="pipeline" id="pipeline"></div>
+    </div>
+    <div class="agenda">
+      <div class="row-head">
+        <h2>Agenda</h2>
+        <button class="ghost-link">Planner <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <p>Nada agendado para hoy ni mañana.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+  const datos = {
+    7: [
+      { id: 'conversaciones', titulo: 'Conversaciones', valor: '2', previo: '0 la semana pasada', barras: [0, 0, 0, 0, 0.7, 1, 0, 0].slice(0, 7), modo: 'conteo' },
+      { id: 'sin-equipo', titulo: 'Sin el equipo', valor: '100 %', barras: [null, null, null, 0.7, 1, null, null], modo: 'porcentaje' },
+      { id: 'respuesta', titulo: 'Tiempo de respuesta', valor: '5,3 s', barras: [0, 0, 0, 0.55, 0.85, 0, 0], modo: 'tiempo' },
+      { id: 'ganados', titulo: 'Ganados', valor: '$0', sub: '0 negocios', previo: '0 la semana pasada', barras: [0, 0, 0, 0, 0, 0, 0], modo: 'dinero' },
+    ],
+    30: [
+      { id: 'conversaciones', titulo: 'Conversaciones', valor: '9', previo: '4 el mes pasado', barras: [0.2, 0.4, 0, 0.6, 0.3, 0.7, 1], modo: 'conteo' },
+      { id: 'sin-equipo', titulo: 'Sin el equipo', valor: '89 %', barras: [0.8, 0.9, null, 1, 0.7, 0.85, 1], modo: 'porcentaje' },
+      { id: 'respuesta', titulo: 'Tiempo de respuesta', valor: '6,1 s', barras: [0.6, 0.5, 0, 0.7, 0.45, 0.55, 0.85], modo: 'tiempo' },
+      { id: 'ganados', titulo: 'Ganados', valor: '$180.000', sub: '1 negocio', previo: '0 el mes pasado', barras: [0, 0, 0, 0, 0, 0, 1], modo: 'dinero' },
+    ],
+  };
+
+  const etapas = [
+    { nombre: 'Nuevo', n: 1, color: 'var(--primary-light)' },
+    { nombre: 'Calificado', n: 3, color: 'var(--primary-mid)' },
+    { nombre: 'Cotizado', n: 1, color: 'var(--primary)' },
+    { nombre: 'Ganado', n: 0, color: 'var(--success)', fijo: true },
+    { nombre: 'Perdido', n: 0, color: 'var(--danger)', fijo: true },
+  ];
+
+  let rango = 7;
+  let activa = 'ganados';
+  const chev = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+
+  function barras(m) {
+    const clase = ['bars', m.modo === 'porcentaje' ? 'flat' : '', m.modo === 'dinero' ? 'success' : ''].join(' ');
+    const ultimo = m.barras.reduce((acc, b, i) => (b ? i : acc), -1);
+    return `<div class="${clase}">${m.barras
+      .map((b, i) => {
+        if (b === null) return '<span class="ghost" style="height:100%"></span>';
+        if (!b) return m.modo === 'porcentaje' ? '<span class="ghost" style="height:100%"></span>' : '<span class="zero"></span>';
+        return `<span class="${i === ultimo ? 'on' : ''}" style="height:${b * 100}%;animation-delay:${i * 30}ms"></span>`;
+      })
+      .join('')}</div>`;
+  }
+
+  function pintarMetricas() {
+    document.getElementById('metricas').innerHTML = datos[rango]
+      .map(
+        (m) => `
+        <button class="metric ${m.id === activa ? 'active' : ''}" data-id="${m.id}">
+          <div class="body">
+            <div class="value">${m.valor}</div>
+            ${m.sub ? `<div class="sub">${m.sub}</div>` : ''}
+            ${m.previo ? `<div class="prev"><span style="opacity:.5">---</span> ${m.previo}</div>` : ''}
+            ${barras(m)}
+          </div>
+          <div class="foot">${m.titulo}<span class="chev">${chev}</span></div>
+        </button>`,
+      )
+      .join('');
+  }
+
+  function pintarPipeline() {
+    const abiertas = etapas.filter((e) => !e.fijo);
+    const total = abiertas.reduce((s, e) => s + e.n, 0) || 1;
+    document.getElementById('pipeline').innerHTML = etapas
+      .map((e, i) => {
+        const ancho = e.fijo ? 'flex: 0 0 64px' : `flex: ${Math.max(e.n / total, 0.12)} 1 0`;
+        const gap = e.fijo && !etapas[i - 1].fijo ? ' gap' : '';
+        const color = e.fijo && e.n === 0 ? e.color : 'var(--foreground)';
+        return `<div class="stage${gap}" style="${ancho}">
+          <div class="name">${e.nombre}</div>
+          <div class="count" style="color:${color}">${e.n}</div>
+          <div class="bar" style="background:${e.color}"></div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  document.querySelector('.segmented').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    rango = Number(b.dataset.rango);
+    document.querySelectorAll('.segmented button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pintarMetricas();
+  });
+
+  document.getElementById('metricas').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.metric');
+    if (!b) return;
+    activa = b.dataset.id;
+    pintarMetricas();
+  });
+
+  const ahora = new Date();
+  const fecha = ahora.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('hoy').textContent = fecha.charAt(0).toUpperCase() + fecha.slice(1).replace(',', '');
+  const h = ahora.getHours();
+  document.querySelector('.top h1').textContent = `${h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches'}, Jos`;
+
+  pintarMetricas();
+  pintarPipeline();
+</script>
+</body>
+</html>

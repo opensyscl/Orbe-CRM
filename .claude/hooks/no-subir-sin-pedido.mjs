@@ -6,16 +6,35 @@ import { fileURLToPath } from 'node:url';
 
 const VPS = '173.249.23.120';
 
-// Quita las asignaciones de variables y los envoltorios (sudo, env, command…) del comienzo.
+const ENVOLTORIOS = ['sudo', 'env', 'command', 'exec', 'nohup', 'time', 'eval'];
+const SHELLS = ['sh', 'bash', 'zsh', 'dash'];
+const OPCIONES_DE_XARGS_CON_VALOR = ['-n', '-I', '-L', '-P', '-d', '-E', '-s', '-a'];
+
+// Quita las asignaciones de variables y los envoltorios (sudo, env, eval, xargs, bash -c…) del comienzo.
 function palabrasDelComando(tramo) {
-    const palabras = tramo.trim().split(/\s+/).filter(Boolean);
-    while (
-        palabras.length &&
-        (/^[A-Za-z_][A-Za-z0-9_]*=/.test(palabras[0]) || ['sudo', 'env', 'command', 'exec', 'nohup', 'time'].includes(palabras[0]))
-    ) {
-        palabras.shift();
+    const palabras = tramo
+        .trim()
+        .split(/\s+/)
+        .map((p) => p.replace(/^['"(]+|['")]+$/g, ''))
+        .filter(Boolean);
+    for (;;) {
+        const primera = palabras[0];
+        if (primera === undefined) break;
+        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(primera) || ENVOLTORIOS.includes(primera)) {
+            palabras.shift();
+        } else if (primera === 'xargs') {
+            palabras.shift();
+            while (palabras[0]?.startsWith('-')) {
+                if (OPCIONES_DE_XARGS_CON_VALOR.includes(palabras.shift())) palabras.shift();
+            }
+        } else if (SHELLS.includes(primera) && palabras.slice(1).some((p) => /^-[a-z]*c[a-z]*$/.test(p))) {
+            palabras.shift();
+            while (palabras[0]?.startsWith('-')) palabras.shift();
+        } else {
+            break;
+        }
     }
-    return palabras.map((p) => p.replace(/^['"(]+|['")]+$/g, ''));
+    return palabras;
 }
 
 function esGitPush(palabras) {

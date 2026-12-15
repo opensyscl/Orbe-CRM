@@ -1,4 +1,4 @@
-import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
+import AppLayoutTemplate from '@/layouts/app/app-barra-layout';
 import { type BreadcrumbItem } from '@/types';
 
 interface AppLayoutProps {

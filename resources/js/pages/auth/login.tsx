@@ -1,30 +1,32 @@
-import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { BotonEnviar, CampoClave, CampoTexto, enlace } from '@/components/auth-campos';
+import { BotonGoogle } from '@/components/boton-google';
+import { HanamiZona } from '@/components/hanami-zona';
 import AuthLayout from '@/layouts/auth-layout';
+import { Tick02Icon } from '@/lib/iconos';
+import { Button } from '@hanami/ui/button';
+import { Checkbox, CheckboxIndicator } from '@hanami/ui/checkbox';
+import { HugeiconsIcon } from '@hugeicons/react';
 
-interface LoginForm {
+type LoginForm = {
     email: string;
     password: string;
     remember: boolean;
-}
+};
 
 interface LoginProps {
     status?: string;
     canResetPassword: boolean;
+    /** Solo en local: usuario de prueba para no escribirlo cada vez. */
+    prueba?: { email: string; password: string } | null;
 }
 
-export default function Login({ status, canResetPassword }: LoginProps) {
-    const { data, setData, post, processing, errors, reset } = useForm<LoginForm>({
-        email: '',
-        password: '',
+export default function Login({ status, canResetPassword, prueba }: LoginProps) {
+    const { data, setData, post, processing, errors, clearErrors, reset } = useForm<LoginForm>({
+        email: prueba?.email ?? '',
+        password: prueba?.password ?? '',
         remember: false,
     });
 
@@ -36,69 +38,77 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     };
 
     return (
-        <AuthLayout title="Log in to your account" description="Enter your email and password below to log in">
-            <Head title="Log in" />
+        <AuthLayout
+            title="Inicia sesión"
+            description={
+                <>
+                    O{' '}
+                    <Link href={route('register')} className="text-primary font-medium underline-offset-4 hover:underline">
+                        crea una cuenta nueva
+                    </Link>
+                </>
+            }
+        >
+            <Head title="Iniciar sesión" />
 
-            <form className="flex flex-col gap-6" onSubmit={submit}>
-                <div className="grid gap-6">
-                    <div className="grid gap-2">
-                        <Label htmlFor="email">Email address</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            required
-                            autoFocus
-                            tabIndex={1}
-                            autoComplete="email"
-                            value={data.email}
-                            onChange={(e) => setData('email', e.target.value)}
-                            placeholder="email@example.com"
-                        />
-                        <InputError message={errors.email} />
-                    </div>
+            {status && <p className="text-success mb-6 text-center text-sm font-medium">{status}</p>}
 
-                    <div className="grid gap-2">
-                        <div className="flex items-center">
-                            <Label htmlFor="password">Password</Label>
-                            {canResetPassword && (
-                                <TextLink href={route('password.request')} className="ml-auto text-sm" tabIndex={5}>
-                                    Forgot password?
-                                </TextLink>
-                            )}
-                        </div>
-                        <Input
-                            id="password"
-                            type="password"
-                            required
-                            tabIndex={2}
-                            autoComplete="current-password"
-                            value={data.password}
-                            onChange={(e) => setData('password', e.target.value)}
-                            placeholder="Password"
-                        />
-                        <InputError message={errors.password} />
-                    </div>
+            <HanamiZona>
+                <BotonGoogle texto="Iniciar sesión con Google" />
 
-                    <div className="flex items-center space-x-3">
-                        <Checkbox id="remember" name="remember" tabIndex={3} />
-                        <Label htmlFor="remember">Remember me</Label>
-                    </div>
+                <form className="flex flex-col gap-6" onSubmit={submit} noValidate>
+                    <CampoTexto
+                        name="email"
+                        etiqueta="Correo electrónico"
+                        error={errors.email}
+                        type="email"
+                        required
+                        autoFocus
+                        autoComplete="email"
+                        placeholder="ejemplo@tuempresa.com"
+                        value={data.email}
+                        onValueChange={(valor) => {
+                            setData('email', valor);
+                            clearErrors('email');
+                        }}
+                    />
 
-                    <Button type="submit" className="mt-4 w-full" tabIndex={4} disabled={processing}>
-                        {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                        Log in
-                    </Button>
-                </div>
+                    <CampoClave
+                        name="password"
+                        etiqueta="Contraseña"
+                        error={errors.password}
+                        autoComplete="current-password"
+                        placeholder="Tu contraseña"
+                        value={data.password}
+                        onValueChange={(valor) => {
+                            setData('password', valor);
+                            clearErrors('password');
+                        }}
+                        extra={
+                            canResetPassword && (
+                                <Button render={<Link href={route('password.request')} />} className={enlace}>
+                                    ¿Olvidaste tu contraseña?
+                                </Button>
+                            )
+                        }
+                    />
 
-                <div className="text-muted-foreground text-center text-sm">
-                    Don't have an account?{' '}
-                    <TextLink href={route('register')} tabIndex={5}>
-                        Sign up
-                    </TextLink>
-                </div>
-            </form>
+                    <label className="text-muted-foreground flex w-fit cursor-pointer items-center gap-2.5 text-sm">
+                        <Checkbox
+                            checked={data.remember}
+                            onCheckedChange={(marcado) => setData('remember', marcado === true)}
+                            className="border-input data-checked:border-primary data-checked:bg-primary text-primary-foreground grid size-[18px] place-items-center rounded-[5px] border"
+                        >
+                            <CheckboxIndicator>
+                                <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} aria-hidden="true" />
+                            </CheckboxIndicator>
+                        </Checkbox>
+                        Recordarme
+                    </label>
 
-            {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}
+                    <BotonEnviar cargando={processing}>Iniciar sesión</BotonEnviar>
+                </form>
+            </HanamiZona>
         </AuthLayout>
     );
 }

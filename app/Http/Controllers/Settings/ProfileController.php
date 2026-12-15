@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,6 +42,45 @@ class ProfileController extends Controller
     }
 
     /**
+     * Sube o cambia la foto de perfil (y borra la anterior).
+     */
+    public function foto(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'foto.image' => 'Tiene que ser una imagen.',
+            'foto.mimes' => 'Sube un JPG, PNG o WebP.',
+            'foto.max' => 'La foto pesa más de 2 MB.',
+        ]);
+
+        $user = $request->user();
+        $anterior = $user->foto;
+        $user->forceFill(['foto' => $request->file('foto')->store('fotos', 'public')])->save();
+
+        if ($anterior) {
+            Storage::disk('public')->delete($anterior);
+        }
+
+        return back();
+    }
+
+    /**
+     * Quita la foto de perfil.
+     */
+    public function quitarFoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->foto) {
+            Storage::disk('public')->delete($user->foto);
+            $user->forceFill(['foto' => null])->save();
+        }
+
+        return back();
+    }
+
+    /**
      * Delete the user's account.
      */
     public function destroy(Request $request): RedirectResponse
@@ -50,6 +90,10 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        if ($user->foto) {
+            Storage::disk('public')->delete($user->foto);
+        }
 
         Auth::logout();
 

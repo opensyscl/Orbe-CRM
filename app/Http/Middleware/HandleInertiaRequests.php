@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Rol;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -41,10 +42,14 @@ class HandleInertiaRequests extends Middleware
         return array_merge(parent::share($request), [
             ...parent::share($request),
             'name' => config('app.name'),
+            'probador' => (bool) config('app.probador') && $request->user() !== null,
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),
+                'rol' => $request->user()?->getRoleNames()->first(),
+                'puede' => ['gestionarEquipo' => (bool) $request->user()?->can(Rol::PERMISO_EQUIPO)],
             ],
+            'flash' => ['estado' => fn () => $request->session()->get('estado')],
         ]);
     }
 }

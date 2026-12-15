@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\TipoActividad;
+use App\Models\Actividad;
+use App\Models\Negocio;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * La agenda: el calendario de un mes (semanas completas, de lunes a domingo) y la lista de lo pendiente
+ * (atrasado, hoy, mañana, después) con lo hecho en la última semana.
+ */
+class AgendaController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $todos = $request->boolean('todos');
+        $vista = in_array($request->query('vista'), ['dia', 'semana', 'mes', 'lista'], true) ? $request->query('vista') : 'semana';
+        $fecha = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('fecha')) === 1
+            ? Carbon::createFromFormat('Y-m-d', (string) $request->query('fecha'), config('app.timezone'))->startOfDay()
+            : now()->startOfDay();
+        [$desde, $hasta] = match ($vista) {
+            'dia' => [$fecha->copy(), $fecha->copy()->endOfDay()],
+            'mes' => [$fecha->copy()->startOfMonth()->startOfWeek(Carbon::MONDAY), $fecha->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY)],
+            default => [$fecha->copy()->startOfWeek(Carbon::MONDAY), $fecha->copy()->endOfWeek(Carbon::SUNDAY)],
+        };
+        $base = fn () => Actividad::query()
+            ->with(['negocio', 'contacto', 'responsable'])
+            ->when(! $todos, fn (Builder $q) => $q->where('user_id', $request->user()?->id));
+
+        return Inertia::render('agenda', [
+            'todos' => $todos,
+            'vista' => $vista,
+            'fecha' => $fecha->format('Y-m-d'),
+            'calendario' => $base()->whereBetween('vence_at', [$desde, $hasta])->orderBy('vence_at')->limit(500)->get()->map->paraLaVista(),
+            'pendientes' => $vista === 'lista' ? $base()->whereNull('hecha_at')->orderBy('vence_at')->limit(200)->get()->map->paraLaVista() : [],
+            'hechas' => $vista === 'lista' ? $base()->where('hecha_at', '>=', now()->subDays(7))->latest('hecha_at')->limit(50)->get()->map->paraLaVista() : [],
+            'tipos' => array_map(fn (TipoActividad $t) => ['value' => $t->value, 'label' => $t->etiqueta()], TipoActividad::cases()),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $datos = $this->validar($request, nuevo: true);
+        // Si viene de un negocio, también queda en su contacto.
+        if (! empty($datos['negocio_id'])) {
+            $datos['contacto_id'] ??= Negocio::query()->whereKey($datos['negocio_id'])->value('contacto_id');
+        }
+        $datos['termina_at'] ??= $datos['vence_at']->copy()->addMinutes(30);
+        Actividad::create($datos + ['user_id' => $request->user()?->id]);
+
+        return back();
+    }
+
+    public function update(Request $request, Actividad $actividad): RedirectResponse
+    {
+        $datos = $this->validar($request, nuevo: false);
+        if (array_key_exists('hecha', $datos)) {
+            $datos['hecha_at'] = $datos['hecha'] ? ($actividad->hecha_at ?? now()) : null;
+            unset($datos['hecha']);
+        }
+        // Si cambia el inicio y no el término, conserva lo que dura.
+        if (isset($datos['vence_at']) && ! array_key_exists('termina_at', $datos) && $actividad->termina_at) {
+            $datos['termina_at'] = $datos['vence_at']->copy()->addSeconds((int) $actividad->vence_at->diffInSeconds($actividad->termina_at));
+        }
+        $actividad->update($datos);
+
+        return back();
+    }
+
+    public function destroy(Actividad $actividad): RedirectResponse
+    {
+        $actividad->delete();
+
+        return back();
+    }
+
+    /** @return array<string, mixed> */
+    private function validar(Request $request, bool $nuevo): array
+    {
+        $requerido = $nuevo ? 'required' : 'sometimes';
+        $datos = $request->validate([
+            'titulo' => [$requerido, 'string', 'max:160'],
+            'tipo' => ['sometimes', Rule::enum(TipoActividad::class)],
+            'notas' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'vence' => [$requerido, 'date'],
+            'termina' => ['sometimes', 'nullable', 'date', 'after:vence'],
+            'hecha' => ['sometimes', 'boolean'],
+            'user_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')],
+            'negocio_id' => ['sometimes', 'nullable', 'integer', Rule::exists('negocios', 'id')],
+            'contacto_id' => ['sometimes', 'nullable', 'integer', Rule::exists('contactos', 'id')],
+        ], ['vence.required' => 'Elige cuándo.', 'vence.date' => 'Esa fecha no se entiende.', 'termina.after' => 'Tiene que terminar después de empezar.'], ['titulo' => 'qué hay que hacer']);
+
+        if (isset($datos['vence'])) {
+            // El navegador manda la hora local sin zona: es la de la app.
+            $datos['vence_at'] = Carbon::parse($datos['vence'], config('app.timezone'));
+            unset($datos['vence']);
+        }
+        if (array_key_exists('termina', $datos)) {
+            $datos['termina_at'] = $datos['termina'] ? Carbon::parse($datos['termina'], config('app.timezone')) : null;
+            unset($datos['termina']);
+        }
+
+        return $datos;
+    }
+}

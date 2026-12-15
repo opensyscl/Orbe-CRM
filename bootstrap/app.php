@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // El widget se va a incrustar en otras webs: no trae la cookie CSRF, se identifica con su token.
+        $middleware->validateCsrfTokens(except: ['widget/api/*']);
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

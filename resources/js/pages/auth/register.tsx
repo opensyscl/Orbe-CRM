@@ -1,28 +1,30 @@
-import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { BotonEnviar, CampoClave, CampoTexto } from '@/components/auth-campos';
+import { BotonGoogle } from '@/components/boton-google';
+import { HanamiZona } from '@/components/hanami-zona';
 import AuthLayout from '@/layouts/auth-layout';
 
-interface RegisterForm {
+type RegisterForm = {
     name: string;
     email: string;
     password: string;
     password_confirmation: string;
-}
+};
 
 export default function Register() {
-    const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
+    const { data, setData, post, processing, errors, clearErrors, reset } = useForm<RegisterForm>({
         name: '',
         email: '',
         password: '',
         password_confirmation: '',
     });
+
+    const cambiar = (campo: keyof RegisterForm) => (valor: string) => {
+        setData(campo, valor);
+        clearErrors(campo);
+    };
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -32,88 +34,67 @@ export default function Register() {
     };
 
     return (
-        <AuthLayout title="Create an account" description="Enter your details below to create your account">
-            <Head title="Register" />
-            <form className="flex flex-col gap-6" onSubmit={submit}>
-                <div className="grid gap-6">
-                    <div className="grid gap-2">
-                        <Label htmlFor="name">Name</Label>
-                        <Input
-                            id="name"
-                            type="text"
-                            required
-                            autoFocus
-                            tabIndex={1}
-                            autoComplete="name"
-                            value={data.name}
-                            onChange={(e) => setData('name', e.target.value)}
-                            disabled={processing}
-                            placeholder="Full name"
-                        />
-                        <InputError message={errors.name} className="mt-2" />
-                    </div>
+        <AuthLayout
+            title="Crea tu cuenta"
+            description={
+                <>
+                    ¿Ya tienes cuenta?{' '}
+                    <Link href={route('login')} className="text-primary font-medium underline-offset-4 hover:underline">
+                        Inicia sesión
+                    </Link>
+                </>
+            }
+        >
+            <Head title="Crear cuenta" />
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="email">Email address</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            required
-                            tabIndex={2}
-                            autoComplete="email"
-                            value={data.email}
-                            onChange={(e) => setData('email', e.target.value)}
-                            disabled={processing}
-                            placeholder="email@example.com"
-                        />
-                        <InputError message={errors.email} />
-                    </div>
+            <HanamiZona>
+                <BotonGoogle texto="Registrarte con Google" />
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input
-                            id="password"
-                            type="password"
-                            required
-                            tabIndex={3}
-                            autoComplete="new-password"
-                            value={data.password}
-                            onChange={(e) => setData('password', e.target.value)}
-                            disabled={processing}
-                            placeholder="Password"
-                        />
-                        <InputError message={errors.password} />
-                    </div>
+                <form className="flex flex-col gap-6" onSubmit={submit} noValidate>
+                    <CampoTexto
+                        name="name"
+                        etiqueta="Nombre"
+                        error={errors.name}
+                        required
+                        autoFocus
+                        autoComplete="name"
+                        placeholder="Tu nombre y apellido"
+                        value={data.name}
+                        onValueChange={cambiar('name')}
+                    />
+                    <CampoTexto
+                        name="email"
+                        etiqueta="Correo electrónico"
+                        error={errors.email}
+                        type="email"
+                        required
+                        autoComplete="email"
+                        placeholder="ejemplo@tuempresa.com"
+                        value={data.email}
+                        onValueChange={cambiar('email')}
+                    />
+                    <CampoClave
+                        name="password"
+                        etiqueta="Contraseña"
+                        error={errors.password}
+                        autoComplete="new-password"
+                        placeholder="Al menos 8 caracteres"
+                        value={data.password}
+                        onValueChange={cambiar('password')}
+                    />
+                    <CampoClave
+                        name="password_confirmation"
+                        etiqueta="Confirmar contraseña"
+                        error={errors.password_confirmation}
+                        autoComplete="new-password"
+                        placeholder="Repite la contraseña"
+                        value={data.password_confirmation}
+                        onValueChange={cambiar('password_confirmation')}
+                    />
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="password_confirmation">Confirm password</Label>
-                        <Input
-                            id="password_confirmation"
-                            type="password"
-                            required
-                            tabIndex={4}
-                            autoComplete="new-password"
-                            value={data.password_confirmation}
-                            onChange={(e) => setData('password_confirmation', e.target.value)}
-                            disabled={processing}
-                            placeholder="Confirm password"
-                        />
-                        <InputError message={errors.password_confirmation} />
-                    </div>
-
-                    <Button type="submit" className="mt-2 w-full" tabIndex={5} disabled={processing}>
-                        {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                        Create account
-                    </Button>
-                </div>
-
-                <div className="text-muted-foreground text-center text-sm">
-                    Already have an account?{' '}
-                    <TextLink href={route('login')} tabIndex={6}>
-                        Log in
-                    </TextLink>
-                </div>
-            </form>
+                    <BotonEnviar cargando={processing}>Crear cuenta</BotonEnviar>
+                </form>
+            </HanamiZona>
         </AuthLayout>
     );
 }

@@ -28,6 +28,9 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    // El probador flotante (escribir como un cliente inventado). Crea datos de mentira: nunca en producción.
+    'probador' => (bool) env('PROBADOR', env('APP_ENV', 'production') !== 'production'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode

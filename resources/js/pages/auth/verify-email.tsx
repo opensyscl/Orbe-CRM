@@ -1,41 +1,38 @@
-// Components
-import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
+import { BotonEnviar, enlace } from '@/components/auth-campos';
+import { HanamiZona } from '@/components/hanami-zona';
 import AuthLayout from '@/layouts/auth-layout';
+import { Button } from '@hanami/ui/button';
 
 export default function VerifyEmail({ status }: { status?: string }) {
     const { post, processing } = useForm({});
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-
         post(route('verification.send'));
     };
 
     return (
-        <AuthLayout title="Verify email" description="Please verify your email address by clicking on the link we just emailed to you.">
-            <Head title="Email verification" />
+        <AuthLayout title="Confirma tu correo" description="Te enviamos un enlace al correo con que te registraste. Ábrelo para seguir.">
+            <Head title="Confirmar correo" />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address you provided during registration.
-                </div>
+                <p role="status" className="text-success mb-6 text-center text-sm font-medium">
+                    Te enviamos un enlace nuevo a tu correo.
+                </p>
             )}
 
-            <form onSubmit={submit} className="space-y-6 text-center">
-                <Button disabled={processing} variant="secondary">
-                    {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                    Resend verification email
-                </Button>
+            <HanamiZona>
+                <form className="flex flex-col gap-6" onSubmit={submit}>
+                    <BotonEnviar cargando={processing}>Reenviar el correo</BotonEnviar>
 
-                <TextLink href={route('logout')} method="post" className="mx-auto block text-sm">
-                    Log out
-                </TextLink>
-            </form>
+                    <Button render={<Link href={route('logout')} method="post" as="button" />} className={`${enlace} mx-auto text-sm`}>
+                        Cerrar sesión
+                    </Button>
+                </form>
+            </HanamiZona>
         </AuthLayout>
     );
 }
