@@ -89,6 +89,7 @@ class Metricas
     {
         $this->ganados ??= DB::table('negocios')
             ->join('etapas', 'etapas.id', '=', 'negocios.etapa_id')
+            ->where('negocios.empresa_id', app(EmpresaActual::class)->id())
             ->where('etapas.desenlace', Desenlace::Ganado->value)
             ->where('negocios.cerrado_at', '>=', $this->inicioPrevio)
             ->get(['negocios.monto', 'negocios.cerrado_at']);
@@ -158,6 +159,7 @@ class Metricas
             ->whereColumn('mensajes.conversacion_id', 'conversaciones.id')->where('privado', false)->where('autor', $autor);
 
         return DB::table('conversaciones')
+            ->where('empresa_id', app(EmpresaActual::class)->id())
             ->select('id', 'canal', 'user_id', 'etiquetas', 'created_at', 'resuelta_at')
             ->selectSub(fn ($q) => $publicos($q, AutorMensaje::Contacto->value), 'primer_contacto')
             ->selectSub(fn ($q) => $q->selectRaw('min(created_at)')->from('mensajes')

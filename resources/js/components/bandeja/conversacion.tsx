@@ -11,6 +11,7 @@ import {
     TickDouble02Icon,
 } from '@/lib/iconos';
 import { ENTRA } from '@/lib/movimiento';
+import { mensajeEnviado } from '@/lib/sonidos';
 import { cn } from '@/lib/utils';
 import { type ConversacionDetalle, type Estado, type Mensaje, type Persona } from '@/types/bandeja';
 import { Button } from '@hanami/ui/button';
@@ -203,6 +204,8 @@ function Compositor({ conversacion, equipo }: { conversacion: ConversacionDetall
                 onSuccess: () => {
                     setError(null);
                     setBorradores((b) => ({ ...b, [enviado]: '' }));
+                    // Sólo lo que le llega al cliente suena; una nota interna, no.
+                    if (enviado === 'respuesta') mensajeEnviado();
                 },
                 onError: (e) => setError(e.cuerpo ?? 'No se pudo enviar. Inténtalo de nuevo.'),
             },

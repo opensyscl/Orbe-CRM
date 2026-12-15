@@ -89,11 +89,12 @@ class EquipoTest extends TestCase
         $this->assertModelExists($this->admin);
     }
 
-    public function test_el_primero_en_registrarse_queda_de_admin()
+    public function test_quien_registra_su_empresa_queda_de_admin_en_ella()
     {
-        User::query()->delete();
+        $this->post('/register', ['name' => 'Primera', 'email' => 'primera@x.cl', 'empresa' => 'Ferretería Sur', 'password' => 'clave-larga-123', 'password_confirmation' => 'clave-larga-123']);
 
-        $this->post('/register', ['name' => 'Primera', 'email' => 'primera@x.cl', 'password' => 'clave-larga-123', 'password_confirmation' => 'clave-larga-123']);
-        $this->assertTrue(User::where('email', 'primera@x.cl')->first()->hasRole(Rol::Admin->value));
+        $persona = User::query()->withoutGlobalScopes()->where('email', 'primera@x.cl')->firstOrFail();
+        $this->assertSame('Ferretería Sur', $persona->empresa->nombre);
+        $this->assertTrue($persona->hasRole(Rol::Admin->value));
     }
 }

@@ -9,6 +9,7 @@ import { type Canal } from '@/types/bandeja';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@hanami/ui/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Link } from '@inertiajs/react';
+import { useCanalDeEmpresa } from '@/hooks/use-canal-de-empresa';
 import { useEcho } from '@laravel/echo-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
@@ -188,8 +189,9 @@ export function Probador() {
     }, [abierto]);
 
     // Cuando alguien contesta en la bandeja: la activa se recarga y las otras quedan marcadas.
+    const canalEnVivo = useCanalDeEmpresa('bandeja');
     useEcho<{ conversacionId: number; tipo: string; porUsuario: number | null }>(
-        'bandeja',
+        canalEnVivo,
         '.bandeja.cambio',
         ({ conversacionId, tipo, porUsuario }) => {
             const p = pestanasRef.current.find((x) => x.conversacion === conversacionId);

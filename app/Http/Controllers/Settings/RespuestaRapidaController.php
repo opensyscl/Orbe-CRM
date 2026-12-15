@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\RespuestaRapida;
+use App\Support\Plan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,11 @@ class RespuestaRapidaController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $r = RespuestaRapida::create($this->validados($request));
+        $datos = $this->validados($request);
+        if (Plan::lleno('respuestas_rapidas')) {
+            return back()->withErrors(['atajo' => Plan::avisoDeLimite('respuestas_rapidas')]);
+        }
+        $r = RespuestaRapida::create($datos);
 
         return back()->with('estado', "Respuesta «/{$r->atajo}» creada.");
     }

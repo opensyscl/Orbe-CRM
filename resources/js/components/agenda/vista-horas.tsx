@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import { type Actividad } from '@/types/agenda';
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as PE } from 'react';
-import { ALTO_HORA, claveDia, COLOR_TIPO, enCarriles, fechaHora, horaLegible, minutosDelDia, PASO, titulo } from './calendario';
+import { ALTO_HORA, claveDia, enCarriles, fechaHora, fondoDe, horaLegible, minutosDelDia, PASO, titulo } from './calendario';
 import { type Edicion } from './editor-actividad';
 
 type Arrastre = {
@@ -86,6 +86,8 @@ export function VistaHoras({
     const empezar = (e: PE<HTMLElement>, a: Actividad, modo: Arrastre['modo']) => {
         if (e.button !== 0) return;
         e.stopPropagation();
+        // Los eventos de Google no se mueven: el clic los abre en Google.
+        if (a.google !== undefined) return;
         e.preventDefault();
         const ini = minutosDelDia(new Date(a.vence));
         const fin = Math.max(ini + PASO, ini + (new Date(a.termina).getTime() - new Date(a.vence).getTime()) / 60000);
@@ -159,6 +161,7 @@ export function VistaHoras({
                 aria-label={`${a.titulo}, ${horaLegible(ini)} a ${horaLegible(fin)}`}
                 onKeyDown={(e) => e.key === 'Enter' && onEditar({ actividad: a, ancla: e.currentTarget.getBoundingClientRect() })}
                 onPointerDown={(e) => empezar(e, a, 'mover')}
+                onClick={a.google !== undefined ? (e) => onEditar({ actividad: a, ancla: e.currentTarget.getBoundingClientRect() }) : undefined}
                 style={{
                     top: (ini / 60) * ALTO_HORA + 1,
                     height: alto,
@@ -167,7 +170,7 @@ export function VistaHoras({
                 }}
                 className={cn(
                     'group/bloque absolute cursor-pointer touch-none overflow-hidden rounded-lg px-2 text-left transition-[background-color,box-shadow] select-none focus-visible:outline-2',
-                    COLOR_TIPO[a.tipo].fondo,
+                    fondoDe(a),
                     corto ? 'flex items-center gap-1.5 py-0' : 'py-1.5',
                     hecha && 'opacity-55',
                     fantasma && 'ring-foreground/20 z-20 shadow-lg ring-1',
@@ -178,7 +181,9 @@ export function VistaHoras({
                 <span className={cn('text-muted-foreground block text-xs tabular-nums', corto ? 'shrink-0' : 'truncate')}>
                     {corto ? horaLegible(ini) : `${horaLegible(ini)} – ${horaLegible(fin)}`}
                 </span>
-                <span aria-hidden onPointerDown={(e) => empezar(e, a, 'estirar')} className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" />
+                {a.google === undefined && (
+                    <span aria-hidden onPointerDown={(e) => empezar(e, a, 'estirar')} className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" />
+                )}
             </div>
         );
     };

@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Enums\Rol;
 use App\Http\Controllers\Controller;
+use App\Models\Bitacora;
+use App\Models\Empresa;
 use App\Models\User;
+use App\Support\EmpresaActual;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,18 +36,22 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
+            'empresa' => 'required|string|max:120',
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        // Quien se registra crea su empresa y queda de administrador; al resto de su equipo lo suma desde Equipo.
+        $empresa = Empresa::query()->create(['nombre' => trim((string) $request->string('empresa'))]);
+        app(EmpresaActual::class)->poner($empresa);
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
         ]);
-        // El primero en registrarse arma el equipo; los demás entran como agentes.
-        $user->assignRole(User::role(Rol::Admin->value)->exists() ? Rol::Agente->value : Rol::Admin->value);
+        $user->assignRole(Rol::Admin->value);
+        Bitacora::anotar('empresa.alta', "Se registró {$empresa->nombre}", ['correo' => $user->email], $empresa);
 
         event(new Registered($user));
 

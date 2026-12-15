@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Desenlace;
+use App\Models\Concerns\DeEmpresa;
 use Database\Factories\NegocioFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,7 +31,7 @@ use Illuminate\Support\Carbon;
 class Negocio extends Model
 {
     /** @use HasFactory<NegocioFactory> */
-    use HasFactory;
+    use DeEmpresa, HasFactory;
 
     protected $fillable = ['contacto_id', 'conversacion_id', 'etapa_id', 'user_id', 'titulo', 'monto', 'posicion', 'notas', 'motivo_perdida', 'cerrado_at'];
 

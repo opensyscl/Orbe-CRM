@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Canal;
 use App\Enums\EstadoConversacion;
 use App\Enums\Prioridad;
+use App\Models\Concerns\DeEmpresa;
 use Database\Factories\ConversacionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
 class Conversacion extends Model
 {
     /** @use HasFactory<ConversacionFactory> */
-    use HasFactory;
+    use DeEmpresa, HasFactory;
 
     protected $table = 'conversaciones';
 

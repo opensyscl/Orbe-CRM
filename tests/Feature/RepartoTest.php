@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\EstadoConversacion;
 use App\Events\BandejaCambio;
 use App\Models\Conversacion;
+use App\Models\Empresa;
 use App\Models\User;
 use App\Support\Reparto;
 use Database\Seeders\RolesSeeder;
@@ -31,7 +32,7 @@ class RepartoTest extends TestCase
 
     private function nuevaDelWidget(): Conversacion
     {
-        $token = $this->postJson('/widget/api/mensajes', ['cuerpo' => 'Hola'])->assertCreated()->json('token');
+        $token = $this->postJson('/widget/api/mensajes', ['clave' => Empresa::query()->value('widget_clave'), 'cuerpo' => 'Hola'])->assertCreated()->json('token');
 
         return Conversacion::where('widget_token', $token)->sole();
     }
@@ -77,11 +78,11 @@ class RepartoTest extends TestCase
     public function test_un_mensaje_mas_en_la_misma_conversacion_no_la_reasigna()
     {
         $this->actingAs($this->admin)->patch('/settings/equipo/reparto', ['activo' => true]);
-        $token = $this->postJson('/widget/api/mensajes', ['cuerpo' => 'Hola'])->json('token');
+        $token = $this->postJson('/widget/api/mensajes', ['clave' => Empresa::query()->value('widget_clave'), 'cuerpo' => 'Hola'])->json('token');
         $c = Conversacion::where('widget_token', $token)->sole();
         $c->update(['user_id' => $this->admin->id]);
 
-        $this->postJson('/widget/api/mensajes', ['cuerpo' => 'Sigo aquí', 'token' => $token])->assertCreated();
+        $this->postJson('/widget/api/mensajes', ['clave' => Empresa::query()->value('widget_clave'), 'cuerpo' => 'Sigo aquí', 'token' => $token])->assertCreated();
         $this->assertSame($this->admin->id, $c->fresh()?->user_id);
     }
 }

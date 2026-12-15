@@ -8,14 +8,13 @@ import AppLayout from '@/layouts/app-layout';
 import { Add01Icon, ArrowLeft01Icon, ContactBookIcon, Delete02Icon, Search01Icon } from '@/lib/iconos';
 import { FILA, REACOMODA } from '@/lib/movimiento';
 import { cn } from '@/lib/utils';
-import { type SharedData } from '@/types';
 import { type ContactoDetalle, type ContactosProps } from '@/types/contactos';
 import { Button } from '@hanami/ui/button';
 import { Dialog, DialogBackdrop, DialogContent, DialogDescription, DialogTitle } from '@hanami/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@hanami/ui/field';
 import { Input } from '@hanami/ui/input';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -313,7 +312,6 @@ function Ficha({ contacto }: { contacto: ContactoDetalle }) {
 
 export default function Contactos({ q, contactos, contacto }: ContactosProps) {
     const sufijo = q ? `?q=${encodeURIComponent(q)}` : '';
-    const { flash } = usePage<SharedData>().props;
     const [nuevo, setNuevo] = useState<string | null>(null);
     const cambiando = useNavegando((ruta) => ruta.startsWith('/contactos/'));
 
@@ -333,11 +331,6 @@ export default function Contactos({ q, contactos, contacto }: ContactosProps) {
                             Nuevo contacto
                         </Button>
                     </header>
-                    {flash.estado && !contacto && (
-                        <p role="status" className="bg-success/10 text-success mx-4 mb-3 rounded-2xl px-4 py-2 text-[13px]">
-                            {flash.estado}
-                        </p>
-                    )}
                     <Buscador q={q} />
                     {contactos.datos.length === 0 ? (
                         <div className="grid justify-items-center gap-3 px-4 py-10 text-center">

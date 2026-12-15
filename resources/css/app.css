@@ -1,4 +1,5 @@
 @import '@fontsource-variable/nunito-sans';
+@import '@fontsource-variable/inter';
 @import '@ui-sdk/core/layer.css';
 @import 'tailwindcss';
 /* Hanami UI: sus reglas sólo aplican dentro de [data-estilo] (ver components/hanami-zona.tsx). En la capa
@@ -53,7 +54,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-sans: 'Nunito Sans Variable', 'Nunito Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans:
+        'Nunito Sans Variable', 'Nunito Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
 
     --radius-control: calc(var(--ui-button-corner) * var(--ui-control-corner-scale));
     --radius-lg: var(--radius);
@@ -160,6 +163,7 @@
     --danger: #c4504f;
     --purple: #5b2a8c;
     --info: #2b6a99;
+    --neutral: #8b8d98;
     --secondary: hsl(0, 0%, 96.1%);
     --secondary-foreground: hsl(0, 0%, 9%);
     --muted: hsl(0, 0%, 96.1%);
@@ -267,6 +271,81 @@
     border-color: color-mix(in oklab, var(--tono) 40%, var(--background));
     color: var(--tono);
     box-shadow: inset 0 1px 0 color-mix(in oklab, white 12%, transparent);
+}
+
+/* Tesela de tono: el cuadrito del ícono de un canal, con un degradé mínimo de su color.
+   El tono llega en --tono. */
+@utility tesela-tono {
+    background: linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--tono) 14%, var(--background)),
+        color-mix(in oklab, var(--tono) 6%, var(--background))
+    );
+}
+
+.dark .tesela-tono {
+    background: linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--tono) 24%, var(--background)),
+        color-mix(in oklab, var(--tono) 10%, var(--background))
+    );
+}
+
+/* Avisos (components/avisos.tsx): una isla oscura en modo claro y clara en modo oscuro.
+   El color de cada estado tiñe la insignia, el título y el botón. */
+:root {
+    --aviso-fondo: color-mix(in oklab, var(--primary) 38%, #050605);
+    --aviso-texto: #ffffff;
+}
+
+.dark {
+    --aviso-fondo: #f3f1ea;
+    --aviso-texto: #0a0a0a;
+}
+
+.aviso {
+    --estado: var(--success);
+    color: var(--aviso-texto);
+}
+.aviso[data-aviso-estado='error'] {
+    --estado: var(--danger);
+}
+.aviso[data-aviso-estado='atencion'] {
+    --estado: var(--warning);
+}
+.aviso[data-aviso-estado='info'] {
+    --estado: var(--info);
+}
+.aviso[data-aviso-estado='accion'] {
+    --estado: var(--purple);
+}
+.aviso[data-aviso-estado='cargando'] {
+    --estado: var(--aviso-texto);
+}
+.aviso-insignia {
+    background: color-mix(in oklab, var(--estado) 30%, var(--aviso-fondo));
+    color: color-mix(in oklab, var(--estado) 55%, var(--aviso-texto));
+}
+.aviso-titulo {
+    color: color-mix(in oklab, var(--estado) 35%, var(--aviso-texto));
+}
+.aviso-descripcion {
+    color: color-mix(in oklab, var(--aviso-texto) 72%, transparent);
+}
+.aviso-boton {
+    background: color-mix(in oklab, var(--estado) 32%, var(--aviso-fondo));
+    color: color-mix(in oklab, var(--estado) 40%, var(--aviso-texto));
+}
+.aviso-cerrar {
+    color: color-mix(in oklab, var(--aviso-texto) 60%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+    .aviso-boton:hover {
+        background: color-mix(in oklab, var(--estado) 42%, var(--aviso-fondo));
+    }
+    .aviso-cerrar:hover {
+        color: var(--aviso-texto);
+    }
 }
 
 /* En desarrollo, la barra del Agente y el probador de fuentes van fijos abajo: en móvil la app
@@ -396,4 +475,160 @@
         opacity: 0;
         translate: 0 -4px;
     }
+}
+
+/* Tema del panel de super admin (layouts/superadmin-layout.tsx), a lo Chatwoot: grises fríos, acento azul, Inter,
+   botones de 32px con esquina de 8px y etiquetas con punto de color. Sólo cambia los tokens dentro de .tema-panel:
+   el CRM sigue igual. */
+.tema-panel {
+    --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --background: #fcfcfd;
+    --foreground: #1c2024;
+    --card: #ffffff;
+    --card-foreground: #1c2024;
+    --primary: #2781f6;
+    --primary-foreground: #ffffff;
+    --success: #12a594;
+    --warning: #e29a12;
+    --danger: #e5484d;
+    --purple: #6e56cf;
+    --info: #2781f6;
+    --neutral: #8b8d98;
+    --muted: #f0f0f3;
+    --muted-foreground: #60646c;
+    --accent: #f0f0f3;
+    --accent-foreground: #1c2024;
+    --border: #e8e8ec;
+    --input: #d9d9e0;
+    --ring: #2781f6;
+    --radius-control: 8px;
+    --sidebar-background: #f9f9fb;
+    --sidebar-border: #e8e8ec;
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    letter-spacing: -0.006em;
+
+    /* Los colores de Tailwind se resuelven en :root: se vuelven a enlazar aquí para que tomen los de este tema. */
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-danger: var(--danger);
+    --color-purple: var(--purple);
+    --color-info: var(--info);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-border: var(--sidebar-border);
+}
+
+.dark .tema-panel {
+    --background: #111113;
+    --foreground: #edeef0;
+    --card: #18191b;
+    --card-foreground: #edeef0;
+    --primary: #3b8efb;
+    --primary-foreground: #ffffff;
+    --success: #0bd8b6;
+    --warning: #ffc53d;
+    --danger: #ff6369;
+    --purple: #9e8cfc;
+    --info: #70b8ff;
+    --muted: #212225;
+    --muted-foreground: #b0b4ba;
+    --accent: #272a2d;
+    --accent-foreground: #edeef0;
+    --border: #2b2d31;
+    --input: #43484e;
+    --ring: #3b8efb;
+    --sidebar-background: #141517;
+    --sidebar-border: #2b2d31;
+}
+
+@layer components {
+    /* Botones: 32px, esquina de 8px, 14px medio. El sólido es azul y el resto, borde gris sobre blanco. */
+    .tema-panel
+        [data-estilo]
+        button:not(
+            [role='switch'],
+            [role='radio'],
+            [role='checkbox'],
+            [data-slot$='-day'],
+            [data-slot$='-tab'],
+            [data-slot$='-item'],
+            [data-slot$='-thumb']
+        ) {
+        height: 32px;
+        padding: 0 12px;
+        gap: 6px;
+        border-radius: 8px;
+        border-color: var(--border);
+        font: 500 14px/1 var(--font-sans);
+        box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+    }
+    .tema-panel [data-estilo] [data-variant='solid'] {
+        box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.12);
+    }
+    .tema-panel [data-estilo] input:not([aria-hidden='true']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+    .tema-panel [data-estilo] textarea:not([aria-hidden='true']) {
+        height: 36px;
+        border-radius: 8px;
+        border-color: var(--input);
+        font: 14px var(--font-sans);
+    }
+    .tema-panel [data-estilo] textarea:not([aria-hidden='true']) {
+        height: auto;
+    }
+    .tema-panel [data-estilo] input:not([aria-hidden='true']):focus-visible,
+    .tema-panel [data-estilo] textarea:focus-visible {
+        outline: none;
+        border-color: var(--ring);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 18%, transparent);
+    }
+    .tema-panel [data-estilo] [data-slot$='-trigger'][role='combobox'] {
+        height: 32px !important;
+        border-radius: 8px !important;
+        border-color: var(--input) !important;
+    }
+    .tema-panel [data-estilo] :is(label, [data-slot$='-label'], .hui-select-label) {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--foreground);
+    }
+}
+
+/* Etiquetas del panel: rectángulo suave del tono con un punto delante, sin borde ni brillo (las de Chatwoot). */
+.tema-panel .insignia {
+    gap: 6px;
+    height: 22px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 22px;
+    font-weight: 500;
+    box-shadow: none;
+    background-color: color-mix(in oklab, var(--tono) 11%, var(--card));
+    color: color-mix(in oklab, var(--tono) 78%, var(--foreground));
+}
+.tema-panel .insignia::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--tono);
+}
+.dark .tema-panel .insignia {
+    background-color: color-mix(in oklab, var(--tono) 16%, var(--card));
+    color: var(--tono);
 }

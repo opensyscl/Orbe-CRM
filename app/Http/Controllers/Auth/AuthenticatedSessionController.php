@@ -34,6 +34,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if ($request->user()?->esDelPanel()) {
+            return to_route('superadmin.resumen');
+        }
+
         return redirect()->intended(route('conversaciones.index', absolute: false));
     }
 

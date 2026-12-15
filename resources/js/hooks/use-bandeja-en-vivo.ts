@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { useCanalDeEmpresa } from '@/hooks/use-canal-de-empresa';
 import { useEcho } from '@laravel/echo-react';
 import { useEffect, useRef } from 'react';
 
@@ -12,8 +13,9 @@ type Cambio = { conversacionId: number; tipo: 'mensaje' | 'estado' | 'asignacion
 export function useBandejaEnVivo(yo: number) {
     const espera = useRef<number | null>(null);
 
+    const canalEnVivo = useCanalDeEmpresa('bandeja');
     useEcho<Cambio>(
-        'bandeja',
+        canalEnVivo,
         '.bandeja.cambio',
         (cambio) => {
             if (cambio.porUsuario === yo) return;

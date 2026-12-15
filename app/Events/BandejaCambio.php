@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Support\EmpresaActual;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -15,16 +16,21 @@ class BandejaCambio implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets;
 
+    /** La empresa donde pasó: cada una tiene su canal. */
+    private ?int $empresaId;
+
     /** @param 'mensaje'|'estado'|'asignacion'|'datos' $tipo */
     public function __construct(
         public int $conversacionId,
         public string $tipo,
         public ?int $porUsuario = null,
-    ) {}
+    ) {
+        $this->empresaId = app(EmpresaActual::class)->id();
+    }
 
     public function broadcastOn(): PrivateChannel
     {
-        return new PrivateChannel('bandeja');
+        return new PrivateChannel("empresa.{$this->empresaId}.bandeja");
     }
 
     public function broadcastAs(): string

@@ -14,7 +14,10 @@ use App\Http\Requests\Conversaciones\EnviarMensajeRequest;
 use App\Models\Conversacion;
 use App\Models\Mensaje;
 use App\Models\User;
+use App\Notifications\ConversacionAsignada;
+use App\Notifications\MencionEnNota;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Notification;
 
 class ConversacionAccionesController extends Controller
 {
@@ -32,7 +35,9 @@ class ConversacionAccionesController extends Controller
         if (! $privado) {
             $conversacion->update(['ultimo_mensaje_at' => now()]);
         } else {
-            $mensaje->mencionados()->sync(Mensaje::mencionesEn($mensaje->cuerpo, User::query()->whereKeyNot($request->user()?->id)->get()));
+            $mencionados = Mensaje::mencionesEn($mensaje->cuerpo, User::query()->whereKeyNot($request->user()?->id)->get());
+            $mensaje->mencionados()->sync($mencionados);
+            Notification::send(User::query()->whereKey($mencionados)->get(), new MencionEnNota($mensaje));
         }
 
         BandejaCambio::dispatch($conversacion->id, 'mensaje', $request->user()?->id);
@@ -59,7 +64,14 @@ class ConversacionAccionesController extends Controller
 
     public function asignar(AsignarRequest $request, Conversacion $conversacion): RedirectResponse
     {
+        $antes = $conversacion->user_id;
         $conversacion->update(['user_id' => $request->validated('user_id')]);
+
+        // Aviso por correo a quien la recibe, salvo que se la haya tomado él mismo.
+        $nuevo = $conversacion->agente;
+        if ($nuevo && $nuevo->id !== $antes && $nuevo->id !== $request->user()?->id) {
+            $nuevo->notify(new ConversacionAsignada($conversacion, $request->user()));
+        }
 
         BandejaCambio::dispatch($conversacion->id, 'asignacion', $request->user()?->id);
 

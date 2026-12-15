@@ -3,6 +3,11 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Rol;
+use App\Http\Controllers\BienvenidaController;
+use App\Models\Anuncio;
+use App\Support\EmpresaActual;
+use App\Support\Facturador;
+use App\Support\Plan;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -38,6 +43,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
+        $empresa = app(EmpresaActual::class);
 
         return array_merge(parent::share($request), [
             ...parent::share($request),
@@ -48,8 +54,18 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'rol' => $request->user()?->getRoleNames()->first(),
                 'puede' => ['gestionarEquipo' => (bool) $request->user()?->can(Rol::PERMISO_EQUIPO)],
+                'superAdmin' => (bool) $request->user()?->super_admin,
             ],
             'flash' => ['estado' => fn () => $request->session()->get('estado')],
+            'bienvenida' => fn () => $empresa->hay() && BienvenidaController::pendiente($request),
+            // La empresa de quien entra (sus canales en vivo) y su plan: la barra lateral marca lo que no incluye.
+            'empresa' => fn () => $empresa->hay() ? $empresa->empresa()?->only(['id', 'nombre']) : null,
+            'plan' => fn () => $request->user() && $empresa->hay() ? ['id' => Plan::actual(), 'nombre' => Plan::datos()['nombre'], 'funciones' => Plan::datos()['funciones']] : null,
+            // El super admin entró como alguien del equipo: la franja para volver.
+            'suplantando' => fn () => $request->hasSession() && $request->session()->has('suplantador_id') ? ['nombre' => $request->user()?->name] : null,
+            // Facturas por pagar que vencen pronto o ya vencieron: la franja para pagar (sólo a quien gestiona el equipo).
+            'deuda' => fn () => $empresa->hay() && $request->user()?->can(Rol::PERMISO_EQUIPO) ? Facturador::deuda((int) $empresa->id()) : null,
+            'anuncios' => fn () => $request->user() ? Anuncio::query()->visibles()->latest('id')->limit(3)->get(['id', 'titulo', 'cuerpo', 'tono', 'link']) : [],
         ]);
     }
 }

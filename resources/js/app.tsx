@@ -6,6 +6,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { MotionConfig } from 'motion/react';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
+import { Avisos } from './components/avisos';
 import { initializeTheme } from './hooks/use-appearance';
 
 configureEcho({
@@ -27,6 +28,7 @@ createInertiaApp({
         const app = (
             <MotionConfig reducedMotion="user">
                 <App {...props} />
+                <Avisos />
             </MotionConfig>
         );
 

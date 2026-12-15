@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\Rol;
 use App\Http\Controllers\Controller;
+use App\Models\Bitacora;
+use App\Models\Empresa;
 use App\Models\User;
+use App\Support\EmpresaActual;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -55,13 +59,19 @@ class GoogleController extends Controller
                 'email_verified_at' => $usuario->email_verified_at ?? now(),
             ])->save();
         } else {
+            // Alguien nuevo: crea su empresa (el nombre lo cambia en la bienvenida) y queda de administrador.
+            $nombre = $google->getName() ?: Str::before($correo, '@');
+            $empresa = Empresa::query()->create(['nombre' => "Empresa de {$nombre}"]);
+            app(EmpresaActual::class)->poner($empresa);
             $usuario = User::forceCreate([
-                'name' => $google->getName() ?: Str::before($correo, '@'),
+                'name' => $nombre,
                 'email' => $correo,
                 'google_id' => $google->getId(),
                 'password' => Str::password(32),
                 'email_verified_at' => now(),
             ]);
+            $usuario->assignRole(Rol::Admin->value);
+            Bitacora::anotar('empresa.alta', "Se registró {$empresa->nombre} con Google", ['correo' => $correo], $empresa);
         }
 
         Auth::login($usuario, remember: true);

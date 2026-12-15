@@ -8,13 +8,14 @@ const SERVICIOS = [
     { titulo: 'Cumpleaños', texto: 'Desde 20 personas, en tu casa o en el lugar que elijas.' },
 ];
 
-export default function DemoWidget() {
+export default function DemoWidget({ clave }: { clave: string | null }) {
     // El widget entra igual que en la web de un cliente: con el script de `public/widget.js`.
     useEffect(() => {
         const script = Object.assign(document.createElement('script'), { src: '/widget.js', async: true });
         script.dataset.empresa = 'Banquetería del Valle';
+        if (clave) script.dataset.clave = clave;
         document.body.appendChild(script);
-    }, []);
+    }, [clave]);
 
     return (
         <>

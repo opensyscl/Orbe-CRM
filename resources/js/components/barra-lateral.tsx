@@ -2,6 +2,7 @@ import { MenuCuenta } from '@/components/menu-cuenta';
 import {
     Analytics01Icon,
     ArrowDown01Icon,
+    BookOpen01Icon,
     BubbleChatIcon,
     Calendar03Icon,
     ContactBookIcon,
@@ -38,6 +39,7 @@ export const DESTINOS: Destino[] = [
     { valor: 'sin-asignar', texto: 'Sin asignar', href: '/conversaciones?pestana=sin-asignar', icono: BubbleChatIcon },
     { valor: 'whatsapp', texto: 'Canal WhatsApp', href: '/conversaciones?pestana=todas&canal=whatsapp', icono: WhatsappIcon },
     { valor: 'web', texto: 'Canal Web', href: '/conversaciones?pestana=todas&canal=web', icono: Globe02Icon },
+    { valor: 'conocimiento', texto: 'Conocimiento', href: '/conocimiento', icono: BookOpen01Icon },
     { valor: 'contactos', texto: 'Contactos', href: '/contactos', icono: ContactBookIcon },
     { valor: 'ventas', texto: 'Ventas', href: '/ventas', icono: Target02Icon },
     { valor: 'agenda', texto: 'Agenda', href: '/agenda', icono: Calendar03Icon },
@@ -55,6 +57,7 @@ function lugarActual(url: string) {
     if (ruta.startsWith('/inicio')) return 'inicio';
     if (ruta.startsWith('/settings')) return 'ajustes';
     if (ruta.startsWith('/contactos')) return 'contactos';
+    if (ruta.startsWith('/conocimiento')) return 'conocimiento';
     if (ruta.startsWith('/informes')) return 'informes';
     if (ruta.startsWith('/ventas')) return 'ventas';
     if (ruta.startsWith('/agenda')) return 'agenda';
@@ -276,7 +279,7 @@ function Buscador() {
 
 /** La barra de la izquierda, como la de Chatwoot: cuenta, buscador, navegación y usuario. */
 export function BarraLateral({ onAtajos }: { onAtajos: () => void }) {
-    const { name } = usePage<SharedData>().props;
+    const { name, auth } = usePage<SharedData>().props;
     const url = usePage().url;
     const lugar = lugarActual(url);
     const d = Object.fromEntries(DESTINOS.map((x) => [x.valor, x])) as Record<string, Destino>;
@@ -321,6 +324,7 @@ export function BarraLateral({ onAtajos }: { onAtajos: () => void }) {
                     </Grupo>
                 </Grupo>
                 <ItemPronto texto="Agente" icono={RoboticIcon} />
+                {auth.puede?.gestionarEquipo && <ItemNav destino={d.conocimiento} activo={lugar === 'conocimiento'} />}
                 <ItemNav destino={d.contactos} activo={lugar === 'contactos'} />
                 <ItemNav destino={d.ventas} activo={lugar === 'ventas'} />
                 <ItemNav destino={d.agenda} activo={lugar === 'agenda'} />

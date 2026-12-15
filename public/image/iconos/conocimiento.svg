@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Carpeta organizada">
+  <defs>
+    <linearGradient id="verde" gradientUnits="userSpaceOnUse" x1="6" y1="18" x2="51" y2="53">
+      <stop offset="0" stop-color="#2F6B55"/>
+      <stop offset="1" stop-color="#0F3B2C"/>
+    </linearGradient>
+    <path id="carpeta-frontal" d="M10 18h11c2.2 0 3.5.7 5 2.3l2.8 3c1.1 1.2 2.2 1.7 4 1.7H46a7 7 0 0 1 7 7v15a7 7 0 0 1-7 7H11a8 8 0 0 1-8-8V25a7 7 0 0 1 7-7Z"/>
+    <mask id="espacio-entre-carpetas" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="white"/>
+      <use href="#carpeta-frontal" fill="black" stroke="black" stroke-width="6" stroke-linejoin="round"/>
+    </mask>
+    <mask id="recortes-frontales" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="white"/>
+      <path d="M13.5 34.5h16m-16 7h10" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
+    </mask>
+    <mask id="espacio-insignia" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="white"/>
+      <circle cx="52" cy="49" r="11.5" fill="black"/>
+    </mask>
+  </defs>
+  <g mask="url(#espacio-insignia)">
+    <path fill="#B9D4C8" mask="url(#espacio-entre-carpetas)" d="M19 13h13c1.8 0 2.9-.5 4-1.7l2.1-2.1C39.5 7.8 40.9 7 43 7h8a7 7 0 0 1 7 7v26a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7V20a7 7 0 0 1 7-7Z"/>
+    <use href="#carpeta-frontal" fill="url(#verde)" mask="url(#recortes-frontales)"/>
+  </g>
+  <circle cx="52" cy="49" r="8.5" fill="#0F3B2C"/>
+  <path d="M48.5 49h7M52 45.5v7" fill="none" stroke="#B9D4C8" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

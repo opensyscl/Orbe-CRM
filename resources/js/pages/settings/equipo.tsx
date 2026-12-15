@@ -18,7 +18,17 @@ import { useState, type FormEvent } from 'react';
 
 type RolId = 'admin' | 'agente';
 
-type Persona = { id: number; nombre: string; correo: string; rol: RolId; abiertas: number; yo: boolean; ausente: boolean; foto: string | null };
+type Persona = {
+    id: number;
+    nombre: string;
+    correo: string;
+    rol: RolId;
+    abiertas: number;
+    yo: boolean;
+    ausente: boolean;
+    foto: string | null;
+    superAdmin: boolean;
+};
 
 type Props = { personas: Persona[]; roles: { value: RolId; label: string }[]; reparto: boolean };
 
@@ -101,9 +111,10 @@ function Reparto({ activo, puede, disponibles }: { activo: boolean; puede: boole
 }
 
 export default function Equipo({ personas, roles, reparto }: Props) {
-    const { auth, flash } = usePage<SharedData>().props;
+    const { auth } = usePage<SharedData>().props;
     const gestiona = auth.puede.gestionarEquipo;
-    const admins = personas.filter((p) => p.rol === 'admin').length;
+    const soySuper = auth.superAdmin;
+    const admins = personas.filter((p) => p.rol === 'admin' && !p.superAdmin).length;
     const nombreRol = (rol: RolId) => roles.find((r) => r.value === rol)?.label ?? rol;
 
     return (
@@ -120,16 +131,11 @@ export default function Equipo({ personas, roles, reparto }: Props) {
                         }
                     />
 
-                    {flash.estado && (
-                        <p role="status" className="bg-success/10 text-success rounded-2xl px-4 py-2.5 text-sm">
-                            {flash.estado}
-                        </p>
-                    )}
-
                     <ul aria-label="Personas del equipo" className="border-border bg-card divide-border divide-y rounded-3xl border">
                         <AnimatePresence initial={false}>
                             {personas.map((p) => {
-                                const unicoAdmin = p.rol === 'admin' && admins === 1;
+                                // Al super admin sólo lo cambia otro super admin; el cliente siempre conserva un admin propio.
+                                const fijo = (p.superAdmin && !soySuper) || (!p.superAdmin && p.rol === 'admin' && admins === 1);
                                 return (
                                     <motion.li key={p.id} layout="position" {...FILA} className="flex flex-wrap items-center gap-3 px-4 py-3">
                                         <Avatar nombre={p.nombre} foto={p.foto} />
@@ -137,6 +143,7 @@ export default function Equipo({ personas, roles, reparto }: Props) {
                                             <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
                                                 <span className="truncate">{p.nombre}</span>
                                                 {p.yo && <span className="text-muted-foreground text-xs font-normal">(tú)</span>}
+                                                {p.superAdmin && <Insignia tono="warning">Super admin</Insignia>}
                                                 {p.ausente && (
                                                     <span className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[11px] font-normal">
                                                         Ausente
@@ -147,7 +154,7 @@ export default function Equipo({ personas, roles, reparto }: Props) {
                                                 {p.correo} · {p.abiertas === 1 ? '1 abierta' : `${p.abiertas} abiertas`}
                                             </span>
                                         </span>
-                                        {gestiona && !unicoAdmin ? (
+                                        {gestiona && !fijo ? (
                                             <Select
                                                 label={`Rol de ${p.nombre}`}
                                                 className="[&_.hui-select-label]:sr-only"
@@ -160,8 +167,8 @@ export default function Equipo({ personas, roles, reparto }: Props) {
                                         ) : (
                                             <Insignia tono={p.rol === 'admin' ? 'purple' : 'primary'}>{nombreRol(p.rol)}</Insignia>
                                         )}
-                                        {gestiona && (p.yo || unicoAdmin) && <span aria-hidden className="w-[66px]" />}
-                                        {gestiona && !p.yo && !unicoAdmin && (
+                                        {gestiona && (p.yo || fijo) && <span aria-hidden className="w-[66px]" />}
+                                        {gestiona && !p.yo && !fijo && (
                                             <Button
                                                 onClick={() =>
                                                     window.confirm(`¿Sacar a ${p.nombre} del equipo? Sus conversaciones quedan sin asignar.`) &&

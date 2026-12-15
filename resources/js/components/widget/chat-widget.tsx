@@ -1,5 +1,6 @@
 import { HanamiZona } from '@/components/hanami-zona';
 import { Cancel01Icon, Message01Icon, RoboticIcon, SentIcon } from '@/lib/iconos';
+import { mensajeEnviado, mensajeRecibido } from '@/lib/sonidos';
 import { cn } from '@/lib/utils';
 import { Button } from '@hanami/ui/button';
 import { Input } from '@hanami/ui/input';
@@ -23,7 +24,16 @@ function agregar(lista: MensajeWidget[], nuevo: MensajeWidget) {
 
 /** Escucha las respuestas del equipo. Va aparte porque sólo existe cuando ya hay token. */
 function Escucha({ token, onMensaje }: { token: string; onMensaje: (m: MensajeWidget) => void }) {
-    useEchoPublic<{ mensaje: MensajeWidget }>(`widget.${token}`, '.widget.mensaje', (e) => onMensaje(e.mensaje), [token]);
+    useEchoPublic<{ mensaje: MensajeWidget }>(
+        `widget.${token}`,
+        '.widget.mensaje',
+        (e) => {
+            // Cuando le responden al cliente, suena; lo que escribe él mismo, no.
+            if (e.mensaje.autor !== 'contacto') mensajeRecibido();
+            onMensaje(e.mensaje);
+        },
+        [token],
+    );
     return null;
 }
 
@@ -53,9 +63,20 @@ function Burbuja({ m }: { m: MensajeWidget }) {
 }
 
 /** La burbuja de chat para la web del cliente: abre un panel, y lo que escribe entra a la bandeja como canal Web. */
-export function ChatWidget({ empresa = 'nuevo-crm', alCambiar }: { empresa?: string; alCambiar?: (abierto: boolean) => void }) {
+export function ChatWidget({
+    empresa = 'nuevo-crm',
+    clave = null,
+    alCambiar,
+}: {
+    empresa?: string;
+    /** La clave pública de la empresa: el primer mensaje entra a su bandeja. */
+    clave?: string | null;
+    alCambiar?: (abierto: boolean) => void;
+}) {
+    // Un token por empresa: el mismo navegador puede chatear con dos webs distintas.
+    const guardado = `${CLAVE}:${clave ?? ''}`;
     const [abierto, setAbierto] = useState(false);
-    const [token, setToken] = useState<string | null>(() => localStorage.getItem(CLAVE));
+    const [token, setToken] = useState<string | null>(() => localStorage.getItem(guardado));
     const [mensajes, setMensajes] = useState<MensajeWidget[]>([]);
     const [nombre, setNombre] = useState('');
     const [texto, setTexto] = useState('');
@@ -72,7 +93,7 @@ export function ChatWidget({ empresa = 'nuevo-crm', alCambiar }: { empresa?: str
         fetch(`/widget/api/conversacion?token=${encodeURIComponent(token)}`, { headers: { Accept: 'application/json' } })
             .then(async (r) => {
                 if (r.status === 404) {
-                    localStorage.removeItem(CLAVE);
+                    localStorage.removeItem(guardado);
                     setToken(null);
                     return;
                 }
@@ -102,16 +123,17 @@ export function ChatWidget({ empresa = 'nuevo-crm', alCambiar }: { empresa?: str
             const r = await fetch('/widget/api/mensajes', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify({ token, cuerpo, nombre: token ? undefined : nombre.trim() || undefined }),
+                body: JSON.stringify({ token, clave, cuerpo, nombre: token ? undefined : nombre.trim() || undefined }),
             });
             if (!r.ok) throw new Error();
             const datos = (await r.json()) as { token: string; mensaje: MensajeWidget };
             if (datos.token !== token) {
-                localStorage.setItem(CLAVE, datos.token);
+                localStorage.setItem(guardado, datos.token);
                 setToken(datos.token);
             }
             setMensajes((lista) => agregar(lista, datos.mensaje));
             setTexto('');
+            mensajeEnviado();
         } catch {
             setError('No se pudo enviar. Inténtalo de nuevo.');
         } finally {

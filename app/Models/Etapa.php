@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Desenlace;
+use App\Models\Concerns\DeEmpresa;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Etapa extends Model
 {
+    use DeEmpresa;
+
     protected $fillable = ['nombre', 'posicion', 'desenlace'];
 
     protected function casts(): array

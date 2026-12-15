@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AutorMensaje;
+use App\Models\Concerns\DeEmpresa;
 use Database\Factories\MensajeFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,7 +27,7 @@ use Illuminate\Support\Carbon;
 class Mensaje extends Model
 {
     /** @use HasFactory<MensajeFactory> */
-    use HasFactory;
+    use DeEmpresa, HasFactory;
 
     protected $table = 'mensajes';
 

@@ -6,7 +6,7 @@ import { useCallback, useLayoutEffect } from 'react';
  * El widget dentro del iframe que crea `public/widget.js` en la web del cliente. El fondo va
  * transparente y le avisa a la web de afuera cuándo se abre, para que agrande el iframe.
  */
-export default function MarcoWidget({ empresa }: { empresa: string }) {
+export default function MarcoWidget({ empresa, clave }: { empresa: string; clave: string | null }) {
     useLayoutEffect(() => {
         const raiz = document.documentElement;
         raiz.classList.remove('dark');
@@ -19,7 +19,7 @@ export default function MarcoWidget({ empresa }: { empresa: string }) {
     return (
         <>
             <Head title={`Chat con ${empresa}`} />
-            <ChatWidget empresa={empresa} alCambiar={alCambiar} />
+            <ChatWidget empresa={empresa} clave={clave} alCambiar={alCambiar} />
         </>
     );
 }

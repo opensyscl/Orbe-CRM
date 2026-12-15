@@ -4,6 +4,8 @@ export interface Auth {
     user: User;
     rol: 'admin' | 'agente' | null;
     puede: { gestionarEquipo: boolean };
+    /** El dueño del producto: pasa todos los permisos y cambia el plan sin pagar. */
+    superAdmin: boolean;
 }
 
 export interface BreadcrumbItem {
@@ -30,6 +32,17 @@ export interface SharedData {
     quote: { message: string; author: string };
     auth: Auth;
     flash: { estado: string | null };
+    /** Si a quien entra le toca la bienvenida (components/bienvenida.tsx). */
+    bienvenida: boolean;
+    /** El plan de la instalación (config/planes.php). Sin sesión, null. */
+    plan: { id: string; nombre: string; funciones: string[] } | null;
+    /** La empresa de quien está conectado (null en el panel del super admin sin empresa). */
+    empresa: { id: number; nombre: string } | null;
+    /** El super admin entró como esta persona. */
+    suplantando: { nombre: string } | null;
+    deuda: { cantidad: number; total: number; vencidas: number; vence: string | null; suspendeEn: number | null } | null;
+    /** Avisos del super admin para todas las empresas. */
+    anuncios: { id: number; titulo: string; cuerpo: string | null; tono: 'info' | 'success' | 'warning' | 'danger'; link: string | null }[];
     [key: string]: unknown;
 }
 

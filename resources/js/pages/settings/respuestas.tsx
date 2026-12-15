@@ -4,14 +4,14 @@ import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { Delete02Icon, PencilEdit02Icon } from '@/lib/iconos';
 import { FILA } from '@/lib/movimiento';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem } from '@/types';
 import { type RespuestaRapida } from '@/types/bandeja';
 import { Button } from '@hanami/ui/button';
 import { Field, FieldError, FieldLabel } from '@hanami/ui/field';
 import { Input } from '@hanami/ui/input';
 import { Textarea } from '@hanami/ui/textarea';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState, type FormEvent } from 'react';
@@ -137,8 +137,6 @@ function Fila({ respuesta }: { respuesta: RespuestaRapida }) {
 }
 
 export default function Respuestas({ respuestas }: { respuestas: RespuestaRapida[] }) {
-    const { flash } = usePage<SharedData>().props;
-
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Respuestas rápidas" />
@@ -146,12 +144,6 @@ export default function Respuestas({ respuestas }: { respuestas: RespuestaRapida
             <SettingsLayout>
                 <HanamiZona className="space-y-6">
                     <HeadingSmall title="Respuestas rápidas" description="Textos que insertas en la bandeja escribiendo / y el atajo" />
-
-                    {flash.estado && (
-                        <p role="status" className="bg-success/10 text-success rounded-2xl px-4 py-2.5 text-sm">
-                            {flash.estado}
-                        </p>
-                    )}
 
                     {respuestas.length === 0 ? (
                         <p className="border-border text-muted-foreground rounded-3xl border border-dashed px-5 py-8 text-center text-sm">

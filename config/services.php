@@ -42,9 +42,26 @@ return [
     ],
 
     // Solo en local: el login viene relleno con el usuario de prueba.
+    // El agente IA (bienvenida y respuestas): sin clave, no contesta.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
+    ],
+
+    // Cobro de los planes: suscripciones de Mercado Pago. La clave secreta firma los avisos del webhook.
+    'mercadopago' => [
+        'token' => env('MERCADOPAGO_ACCESS_TOKEN'),
+        'webhook_secret' => env('MERCADOPAGO_WEBHOOK_SECRET'),
+    ],
+
     'login_prueba' => [
         'email' => env('NUEVO_CRM_EMAIL', 'ti@wasin.ai'),
         'password' => env('NUEVO_CRM_PASSWORD'),
+    ],
+
+    // El canal de correo: los correos de soporte se reenvían a <token>@<dominio_entrada>.
+    'correo' => [
+        'dominio_entrada' => env('CORREO_DOMINIO_ENTRADA', 'entrada.'.parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
     ],
 
 ];

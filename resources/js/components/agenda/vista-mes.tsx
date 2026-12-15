@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import { type Actividad } from '@/types/agenda';
 import { router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { claveDia, claveHora, COLOR_TIPO, diasDelMes } from './calendario';
+import { claveDia, claveHora, diasDelMes, fondoDe } from './calendario';
 import { type Edicion } from './editor-actividad';
 
 const SEMANA = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
@@ -104,13 +104,13 @@ export function VistaMes({
                                     data-actividad={a.id}
                                     role="button"
                                     tabIndex={0}
-                                    draggable
+                                    draggable={a.google === undefined}
                                     onDragStart={(e) => e.dataTransfer.setData('text/actividad', String(a.id))}
                                     onClick={(e) => onEditar({ actividad: a, ancla: e.currentTarget.getBoundingClientRect() })}
                                     onKeyDown={(e) => e.key === 'Enter' && onEditar({ actividad: a, ancla: e.currentTarget.getBoundingClientRect() })}
                                     className={cn(
                                         'flex min-w-0 items-baseline gap-1.5 rounded-md px-1.5 py-0.5 text-xs',
-                                        COLOR_TIPO[a.tipo].fondo,
+                                        fondoDe(a),
                                         a.hecha && 'line-through opacity-55',
                                     )}
                                 >

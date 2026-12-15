@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import { type CSSProperties, type ReactNode } from 'react';
 
-export type Tono = 'primary' | 'success' | 'warning' | 'danger' | 'purple';
+export type Tono = 'primary' | 'success' | 'warning' | 'danger' | 'purple' | 'info' | 'neutral';
 
 const TONOS: Tono[] = ['success', 'purple', 'warning', 'danger', 'primary'];
 

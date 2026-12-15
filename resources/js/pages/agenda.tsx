@@ -1,19 +1,22 @@
 import { FilaActividad, grupoDe, NuevaActividad } from '@/components/agenda/actividades';
 import { claveDia, COLOR_TIPO, lunesDe, sumarDias, titulo } from '@/components/agenda/calendario';
+import { HorarioAgente, PanelGoogle } from '@/components/agenda/conexiones';
 import { EditorActividad, type Edicion } from '@/components/agenda/editor-actividad';
 import { MiniCalendario } from '@/components/agenda/mini-calendario';
 import { VistaHoras } from '@/components/agenda/vista-horas';
 import { VistaMes } from '@/components/agenda/vista-mes';
 import { HanamiZona } from '@/components/hanami-zona';
+import { useAgendaEnVivo } from '@/hooks/use-agenda-en-vivo';
 import AppLayout from '@/layouts/app-layout';
 import { ArrowLeft01Icon, ArrowRight01Icon, Tick02Icon } from '@/lib/iconos';
 import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
 import { type Actividad, type AgendaProps, type TipoActividad, type VistaAgenda } from '@/types/agenda';
 import { Button } from '@hanami/ui/button';
 import { Checkbox, CheckboxIndicator } from '@hanami/ui/checkbox';
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@hanami/ui/segmented-control';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -26,9 +29,19 @@ const GRUPOS = [
 
 const CLAVE_TIPOS = 'agenda:tipos-ocultos';
 
-export default function Agenda({ todos, vista, fecha, calendario, pendientes, hechas, tipos }: AgendaProps) {
-    const [edicion, setEdicion] = useState<Edicion | null>(null);
-    const cerrar = useCallback(() => setEdicion(null), []);
+export default function Agenda({ todos, vista, fecha, calendario, pendientes, hechas, tipos, google, horario }: AgendaProps) {
+    const { auth } = usePage<SharedData>().props;
+    useAgendaEnVivo(auth.user.id);
+    const [edicion, setEdicionReal] = useState<Edicion | null>(null);
+    // Un evento de Google no se edita aquí: se abre en Google.
+    const setEdicion = useCallback((e: Edicion | null) => {
+        if (e && 'actividad' in e && e.actividad.google !== undefined) {
+            if (e.actividad.google) window.open(e.actividad.google, '_blank', 'noopener');
+            return;
+        }
+        setEdicionReal(e);
+    }, []);
+    const cerrar = useCallback(() => setEdicionReal(null), []);
 
     // Tipos que el usuario escondió en el filtro; se recuerdan en este navegador.
     const [ocultos, setOcultos] = useState<TipoActividad[]>([]);
@@ -40,7 +53,25 @@ export default function Agenda({ todos, vista, fecha, calendario, pendientes, he
         setOcultos(nuevos);
         localStorage.setItem(CLAVE_TIPOS, JSON.stringify(nuevos));
     };
-    const visibles = useMemo(() => calendario.filter((a) => !ocultos.includes(a.tipo)), [calendario, ocultos]);
+    const visibles = useMemo(() => {
+        // Los eventos de Google entran como bloques de sólo lectura; los de todo el día, sólo en el mes.
+        const deGoogle: Actividad[] = google.eventos
+            .filter((e) => vista === 'mes' || !e.todoElDia)
+            .map((e, i) => ({
+                id: -(i + 1),
+                titulo: e.titulo,
+                tipo: 'reunion',
+                notas: null,
+                vence: e.vence,
+                termina: e.termina,
+                hecha: null,
+                negocio: null,
+                contacto: null,
+                responsable: null,
+                google: e.enlace,
+            }));
+        return [...calendario.filter((a) => !ocultos.includes(a.tipo)), ...deGoogle];
+    }, [calendario, ocultos, google.eventos, vista]);
 
     const ir = (cambios: { fecha?: string; vista?: VistaAgenda; todos?: boolean }) => {
         setEdicion(null);
@@ -126,6 +157,9 @@ export default function Agenda({ todos, vista, fecha, calendario, pendientes, he
                             </SegmentedControlItem>
                         </SegmentedControl>
                     </section>
+
+                    <PanelGoogle google={google} />
+                    <HorarioAgente key={JSON.stringify(horario)} horario={horario} />
                 </aside>
 
                 <main className="flex min-w-0 flex-1 flex-col">

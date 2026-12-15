@@ -2,23 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DeEmpresa;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Un ajuste del espacio de trabajo (clave y valor), por ejemplo si se reparten las conversaciones nuevas.
+ * Un ajuste de la empresa (clave y valor), por ejemplo si se reparten las conversaciones nuevas.
  *
  * @property string $clave
  * @property mixed $valor
  */
 class Ajuste extends Model
 {
+    use DeEmpresa;
+
     protected $table = 'ajustes';
-
-    protected $primaryKey = 'clave';
-
-    protected $keyType = 'string';
-
-    public $incrementing = false;
 
     protected $fillable = ['clave', 'valor'];
 
@@ -29,7 +26,7 @@ class Ajuste extends Model
 
     public static function leer(string $clave, mixed $defecto = null): mixed
     {
-        return static::query()->find($clave)->valor ?? $defecto;
+        return static::query()->where('clave', $clave)->first()->valor ?? $defecto;
     }
 
     public static function guardar(string $clave, mixed $valor): void

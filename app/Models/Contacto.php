@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DeEmpresa;
 use Database\Factories\ContactoFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Contacto extends Model
 {
     /** @use HasFactory<ContactoFactory> */
-    use HasFactory;
+    use DeEmpresa, HasFactory;
 
     protected $table = 'contactos';
 

@@ -3,6 +3,10 @@
 namespace App\Models;
 
 use App\Enums\TipoActividad;
+use App\Events\AgendaCambio;
+use App\Jobs\SincronizarConGoogle;
+use App\Models\Concerns\DeEmpresa;
+use App\Support\GoogleCalendar;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -20,12 +24,41 @@ use Illuminate\Support\Carbon;
  * @property int|null $user_id
  * @property int|null $negocio_id
  * @property int|null $contacto_id
+ * @property string|null $google_event_id
  */
 class Actividad extends Model
 {
+    use DeEmpresa;
+
     protected $table = 'actividades';
 
     protected $fillable = ['titulo', 'tipo', 'notas', 'vence_at', 'termina_at', 'hecha_at', 'user_id', 'negocio_id', 'contacto_id'];
+
+    /** La creó alguien que no tiene la agenda abierta (el agente IA): se avisa a todas, también a la propia. */
+    public bool $desdeFuera = false;
+
+    protected static function booted(): void
+    {
+        // Cada cambio avisa a las otras agendas abiertas y se copia al Google Calendar del responsable.
+        static::saved(function (Actividad $actividad) {
+            AgendaCambio::dispatch($actividad->desdeFuera ? null : auth()->id());
+            // Si cambió de responsable, el evento sale del calendario del anterior.
+            $anterior = $actividad->getOriginal('user_id');
+            if ($actividad->wasChanged('user_id') && $actividad->google_event_id && $anterior) {
+                SincronizarConGoogle::dispatch(null, $anterior, $actividad->google_event_id);
+                $actividad->forceFill(['google_event_id' => null])->saveQuietly();
+            }
+            if (GoogleCalendar::conectado($actividad->responsable()->first())) {
+                SincronizarConGoogle::dispatch($actividad->id);
+            }
+        });
+        static::deleted(function (Actividad $actividad) {
+            AgendaCambio::dispatch(auth()->id());
+            if ($actividad->google_event_id && $actividad->user_id) {
+                SincronizarConGoogle::dispatch(null, $actividad->user_id, $actividad->google_event_id);
+            }
+        });
+    }
 
     protected function casts(): array
     {

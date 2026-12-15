@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DeEmpresa;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class RespuestaRapida extends Model
 {
+    use DeEmpresa;
+
     protected $table = 'respuestas_rapidas';
 
     protected $fillable = ['atajo', 'texto'];

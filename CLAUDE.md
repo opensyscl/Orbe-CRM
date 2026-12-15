@@ -24,8 +24,10 @@ Todo en **español de Chile neutro, tuteando**: interfaz, commits, prompts y cha
 
 Comandos: `docker compose up -d` · `docker exec nuevocrm_app php artisan …` · `npx tsc --noEmit` para tipos.
 
-Login de prueba: `ti@wasin.ai`, la clave está en credenciales («nuevo-crm · usuario de prueba») y en
-`NUEVO_CRM_PASSWORD` del `.env`. No saques credenciales del `.env` al chat.
+Login de prueba del CRM: `ti@wasin.ai` (admin de la empresa Fynup), clave en credenciales («nuevo-crm · usuario de prueba») y en
+`NUEVO_CRM_PASSWORD` del `.env`. Panel de super admin (`/superadmin`): `superadmin@nuevo-crm.test`, sin empresa,
+clave en credenciales («nuevo-crm · super admin (panel)») y en `NUEVO_CRM_SUPERADMIN_PASSWORD`. Se crea con
+`php artisan superadmin:crear <correo>`. No saques credenciales del `.env` al chat.
 
 ### Trampas de esta máquina
 - La red por defecto de Docker no resuelve DNS: el build va con `network: host`.

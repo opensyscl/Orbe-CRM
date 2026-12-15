@@ -7,6 +7,7 @@ import { HanamiZona } from '@/components/hanami-zona';
 import AuthLayout from '@/layouts/auth-layout';
 
 type RegisterForm = {
+    empresa: string;
     name: string;
     email: string;
     password: string;
@@ -15,6 +16,7 @@ type RegisterForm = {
 
 export default function Register() {
     const { data, setData, post, processing, errors, clearErrors, reset } = useForm<RegisterForm>({
+        empresa: '',
         name: '',
         email: '',
         password: '',
@@ -52,11 +54,20 @@ export default function Register() {
 
                 <form className="flex flex-col gap-6" onSubmit={submit} noValidate>
                     <CampoTexto
-                        name="name"
-                        etiqueta="Nombre"
-                        error={errors.name}
+                        name="empresa"
+                        etiqueta="Nombre de tu empresa"
+                        error={errors.empresa}
                         required
                         autoFocus
+                        autoComplete="organization"
+                        value={data.empresa}
+                        onValueChange={cambiar('empresa')}
+                    />
+                    <CampoTexto
+                        name="name"
+                        etiqueta="Tu nombre"
+                        error={errors.name}
+                        required
                         autoComplete="name"
                         placeholder="Tu nombre y apellido"
                         value={data.name}

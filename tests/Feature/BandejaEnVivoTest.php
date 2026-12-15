@@ -6,6 +6,7 @@ use App\Enums\AutorMensaje;
 use App\Enums\EstadoConversacion;
 use App\Events\BandejaCambio;
 use App\Models\Conversacion;
+use App\Models\Empresa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -38,7 +39,7 @@ class BandejaEnVivoTest extends TestCase
     {
         $evento = new BandejaCambio(5, 'mensaje', 1);
 
-        $this->assertSame('private-bandeja', $evento->broadcastOn()->name);
+        $this->assertSame('private-empresa.'.Empresa::query()->value('id').'.bandeja', $evento->broadcastOn()->name);
         $this->assertSame('bandeja.cambio', $evento->broadcastAs());
     }
 

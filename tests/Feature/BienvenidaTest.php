@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\BienvenidaController;
+use App\Models\Ajuste;
+use App\Models\User;
+use Database\Seeders\RolesSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as Pedido;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class BienvenidaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private User $agente;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = User::factory()->create(['email' => 'ti@wasin.ai']);
+        $this->agente = User::factory()->create();
+        $this->seed(RolesSeeder::class);
+    }
+
+    public function test_al_admin_le_toca_la_bienvenida_y_al_agente_no()
+    {
+        $this->actingAs($this->admin)->get('/agenda')->assertInertia(fn (Assert $p) => $p->where('bienvenida', true));
+        $this->actingAs($this->agente)->get('/agenda')->assertInertia(fn (Assert $p) => $p->where('bienvenida', false));
+    }
+
+    public function test_guarda_el_sitio_con_https_y_sigue_al_paso_siguiente()
+    {
+        $this->actingAs($this->admin)->post('/bienvenida', ['sitio' => 'bookforce.io'])->assertSessionHasNoErrors();
+
+        $this->assertSame('https://bookforce.io', BienvenidaController::empresa()['sitio']);
+        $this->actingAs($this->admin)->get('/agenda')->assertInertia(fn (Assert $p) => $p->where('bienvenida', true));
+    }
+
+    public function test_se_puede_contar_a_mano_en_vez_del_sitio()
+    {
+        $this->actingAs($this->admin)->post('/bienvenida', ['descripcion' => 'Banquetería en Santiago.'])->assertSessionHasNoErrors();
+
+        $this->assertSame('Banquetería en Santiago.', BienvenidaController::empresa()['descripcion']);
+        $this->assertNull(BienvenidaController::empresa()['sitio']);
+    }
+
+    public function test_pide_el_sitio_o_la_descripcion_y_rechaza_un_sitio_raro()
+    {
+        $this->actingAs($this->admin)->post('/bienvenida', [])->assertSessionHasErrors(['sitio', 'descripcion']);
+        $this->actingAs($this->admin)->post('/bienvenida', ['sitio' => 'no es un sitio'])->assertSessionHasErrors('sitio');
+        $this->assertFalse(BienvenidaController::empresa()['bienvenida']);
+    }
+
+    public function test_omitir_la_cierra_sin_guardar_datos()
+    {
+        $this->actingAs($this->admin)->post('/bienvenida/omitir')->assertRedirect();
+
+        $this->assertTrue(BienvenidaController::empresa()['bienvenida']);
+        $this->assertNull(BienvenidaController::empresa()['sitio']);
+    }
+
+    public function test_un_agente_no_puede_completarla()
+    {
+        $this->actingAs($this->agente)->post('/bienvenida', ['sitio' => 'bookforce.io'])->assertForbidden();
+        $this->actingAs($this->agente)->post('/bienvenida/omitir')->assertForbidden();
+    }
+
+    public function test_preparar_lee_el_sitio_y_sin_ia_saca_el_nombre_del_titulo()
+    {
+        config(['services.anthropic.key' => null]);
+        // Una IP pública literal: no depende del DNS del contenedor.
+        Ajuste::guardar(BienvenidaController::AJUSTE, ['sitio' => 'https://93.184.216.34']);
+        Http::fake(['93.184.216.34*' => Http::response(
+            '<html><head><title>Bookforce | Reservas para parques</title><meta name="description" content="Software de reservas."></head>'
+            .'<body><script>nada()</script><h1>Reserva en línea</h1></body></html>',
+        )]);
+
+        $this->actingAs($this->admin)->postJson('/bienvenida/preparar')
+            ->assertOk()
+            ->assertJson(['nombre' => 'Bookforce', 'leido' => true, 'ia' => false, 'sugerencias' => BienvenidaController::SUGERENCIAS]);
+
+        $empresa = BienvenidaController::empresa();
+        $this->assertSame('Software de reservas.', $empresa['resumen']);
+        $this->assertStringContainsString('Reserva en línea', (string) $empresa['contenido']);
+        $this->assertStringNotContainsString('nada()', (string) $empresa['contenido']);
+    }
+
+    public function test_preparar_no_lee_direcciones_internas()
+    {
+        Ajuste::guardar(BienvenidaController::AJUSTE, ['sitio' => 'http://127.0.0.1']);
+        Http::fake();
+
+        $this->actingAs($this->admin)->postJson('/bienvenida/preparar')->assertOk()->assertJson(['leido' => false]);
+        Http::assertNothingSent();
+    }
+
+    public function test_con_ia_preparar_saca_nombre_y_sugerencias_y_el_agente_contesta()
+    {
+        config(['services.anthropic.key' => 'clave-de-prueba']);
+        Ajuste::guardar(BienvenidaController::AJUSTE, ['descripcion' => 'Banquetería en Santiago.']);
+        Http::fake(['api.anthropic.com/*' => Http::sequence()
+            ->push(['content' => [['type' => 'text', 'text' => '{"nombre":"Banquetería Sol","resumen":"Eventos.","sugerencias":["¿Hacen matrimonios?","¿Cuánto cuesta?"]}']]])
+            ->push(['content' => [['type' => 'text', 'text' => 'Sí, hacemos matrimonios.']]]),
+        ]);
+
+        $this->actingAs($this->admin)->postJson('/bienvenida/preparar')
+            ->assertJson(['nombre' => 'Banquetería Sol', 'ia' => true, 'sugerencias' => ['¿Hacen matrimonios?', '¿Cuánto cuesta?']]);
+
+        $this->actingAs($this->admin)->postJson('/bienvenida/agente', ['mensajes' => [
+            ['autor' => 'agente', 'cuerpo' => '¡Hola!'],
+            ['autor' => 'cliente', 'cuerpo' => '¿Hacen matrimonios?'],
+        ]])->assertJson(['respuesta' => 'Sí, hacemos matrimonios.']);
+
+        Http::assertSent(fn (Pedido $p) => str_contains((string) $p['system'], 'Banquetería Sol')
+            && $p['messages'][1] === ['role' => 'user', 'content' => '¿Hacen matrimonios?']);
+    }
+
+    public function test_sin_ia_el_agente_avisa_que_no_puede_contestar()
+    {
+        config(['services.anthropic.key' => null]);
+
+        $this->actingAs($this->admin)->postJson('/bienvenida/agente', ['mensajes' => [['autor' => 'cliente', 'cuerpo' => 'Hola']]])
+            ->assertJson(['respuesta' => null, 'motivo' => 'sin_ia']);
+    }
+
+    public function test_guarda_el_tono_y_terminar_la_da_por_hecha()
+    {
+        $this->actingAs($this->admin)->postJson('/bienvenida/tono', ['tono' => 'formal'])->assertOk();
+        $this->actingAs($this->admin)->postJson('/bienvenida/tono', ['tono' => 'grosero'])->assertUnprocessable();
+        $this->assertSame('formal', BienvenidaController::empresa()['tono']);
+
+        $this->actingAs($this->admin)->post('/bienvenida/terminar')->assertRedirect();
+        $this->assertTrue(BienvenidaController::empresa()['bienvenida']);
+    }
+
+    public function test_un_agente_no_puede_usar_los_pasos()
+    {
+        foreach (['preparar', 'agente', 'tono', 'terminar'] as $ruta) {
+            $this->actingAs($this->agente)->postJson("/bienvenida/{$ruta}")->assertForbidden();
+        }
+    }
+}

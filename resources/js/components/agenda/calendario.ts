@@ -28,6 +28,11 @@ export const COLOR_TIPO: Record<TipoActividad, { fondo: string; punto: string; b
     },
 };
 
+/** Los eventos de Google Calendar: neutros, para que se lean como «ocupado» y no como algo propio. */
+export const FONDO_GOOGLE = 'bg-muted hover:bg-muted/70 border-l-2 border-foreground/25';
+/** El fondo de un bloque según sea actividad o evento de Google. */
+export const fondoDe = (a: Actividad) => (a.google !== undefined ? FONDO_GOOGLE : COLOR_TIPO[a.tipo].fondo);
+
 export const ALTO_HORA = 64;
 export const PASO = 15;
 

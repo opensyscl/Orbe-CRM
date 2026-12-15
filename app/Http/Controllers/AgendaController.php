@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\TipoActividad;
 use App\Models\Actividad;
+use App\Models\Ajuste;
 use App\Models\Negocio;
+use App\Support\Disponibilidad;
+use App\Support\GoogleCalendar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +38,9 @@ class AgendaController extends Controller
             ->with(['negocio', 'contacto', 'responsable'])
             ->when(! $todos, fn (Builder $q) => $q->where('user_id', $request->user()?->id));
 
+        $usuario = $request->user();
+        $conectado = GoogleCalendar::conectado($usuario);
+
         return Inertia::render('agenda', [
             'todos' => $todos,
             'vista' => $vista,
@@ -42,6 +48,18 @@ class AgendaController extends Controller
             'calendario' => $base()->whereBetween('vence_at', [$desde, $hasta])->orderBy('vence_at')->limit(500)->get()->map->paraLaVista(),
             'pendientes' => $vista === 'lista' ? $base()->whereNull('hecha_at')->orderBy('vence_at')->limit(200)->get()->map->paraLaVista() : [],
             'hechas' => $vista === 'lista' ? $base()->where('hecha_at', '>=', now()->subDays(7))->latest('hecha_at')->limit(50)->get()->map->paraLaVista() : [],
+            // Los eventos del Google Calendar propio, para ver la agenda completa (sólo lectura).
+            'google' => [
+                'disponible' => GoogleCalendar::disponible(),
+                'conectado' => $conectado,
+                'correo' => $conectado ? ($usuario->google_calendar['correo'] ?? null) : null,
+                'eventos' => $conectado && $vista !== 'lista' ? array_map(fn (array $e) => [
+                    ...$e,
+                    'vence' => $e['vence']->toIso8601String(),
+                    'termina' => $e['termina']->toIso8601String(),
+                ], GoogleCalendar::eventos($usuario, $desde, $hasta)) : [],
+            ],
+            'horario' => Disponibilidad::horario(),
             'tipos' => array_map(fn (TipoActividad $t) => ['value' => $t->value, 'label' => $t->etiqueta()], TipoActividad::cases()),
         ]);
     }
@@ -80,6 +98,23 @@ class AgendaController extends Controller
         $actividad->delete();
 
         return back();
+    }
+
+    /** El horario en que el agente IA puede agendar reuniones. */
+    public function horario(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'dias' => ['required', 'array', 'min:1'],
+            'dias.*' => ['integer', 'between:1,7'],
+            'desde' => ['required', 'date_format:H:i'],
+            'hasta' => ['required', 'date_format:H:i', 'after:desde'],
+            'duracion' => ['required', 'integer', Rule::in([15, 30, 45, 60])],
+        ], ['dias.required' => 'Elige al menos un día.', 'hasta.after' => 'Tiene que cerrar después de abrir.']);
+        $datos['dias'] = array_values(array_unique(array_map('intval', $datos['dias'])));
+        sort($datos['dias']);
+        Ajuste::guardar(Disponibilidad::AJUSTE, $datos);
+
+        return back()->with('estado', 'Horario guardado.');
     }
 
     /** @return array<string, mixed> */

@@ -1,7 +1,10 @@
 import { BarraLateral } from '@/components/barra-lateral';
+import { Bienvenida } from '@/components/bienvenida';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { Franjas } from '@/components/franjas';
 import { HanamiZona } from '@/components/hanami-zona';
 import { Probador } from '@/components/probador';
+import { useSonidoDeMensajes } from '@/hooks/use-sonido-de-mensajes';
 import { Menu01Icon } from '@/lib/iconos';
 import { EASE_SALIDA } from '@/lib/movimiento';
 import { type BreadcrumbItem, type SharedData } from '@/types';
@@ -49,9 +52,10 @@ let paginaAnterior: string | null = null;
 
 export default function AppBarraLayout({ children, breadcrumbs = [] }: { children: ReactNode; breadcrumbs?: BreadcrumbItem[] }) {
     const { props, component } = usePage<SharedData>();
-    const { name, probador } = props;
+    const { name, probador, bienvenida } = props;
     const [atajos, setAtajos] = useState(false);
     const [menu, setMenu] = useState(false);
+    useSonidoDeMensajes();
 
     // Ctrl + /: los atajos, como en Chatwoot.
     useEffect(() => {
@@ -85,7 +89,7 @@ export default function AppBarraLayout({ children, breadcrumbs = [] }: { childre
                             <HugeiconsIcon icon={Menu01Icon} size={18} className="size-[18px]" aria-hidden />
                         </DrawerTrigger>
                         <DrawerBackdrop className="bg-foreground/20 fixed inset-0" />
-                        <DrawerContent className="bg-sidebar border-sidebar-border fixed! inset-y-0! top-0! left-0! h-dvh! w-[260px]! max-w-[85vw] translate-x-0! translate-y-0! gap-0! rounded-none! border-r p-0!">
+                        <DrawerContent className="bg-sidebar border-sidebar-border fixed! inset-y-0! top-0! left-0! h-dvh! w-[260px]! max-w-[85vw] gap-0! rounded-none! border-r p-0!">
                             <DrawerTitle className="sr-only">Menú</DrawerTitle>
                             <BarraLateral onAtajos={() => setAtajos(true)} />
                         </DrawerContent>
@@ -93,6 +97,8 @@ export default function AppBarraLayout({ children, breadcrumbs = [] }: { childre
                     <img src="/logo.svg" alt="" className="size-5 rounded" />
                     <span className="truncate font-medium">{name}</span>
                 </HanamiZona>
+
+                <Franjas />
 
                 {breadcrumbs.length > 0 && (
                     <header className="border-sidebar-border flex h-12 shrink-0 items-center border-b px-6">
@@ -102,7 +108,12 @@ export default function AppBarraLayout({ children, breadcrumbs = [] }: { childre
                 {/* Al llegar a otra página el contenido aparece suave (sólo opacidad: un transform rompería los `fixed` de adentro).
                     Navegar pasa decenas de veces al día: corto y sin desplazamiento. */}
                 <motion.main
-                    initial={component === paginaAnterior ? false : { opacity: 0 }}
+                    // Dentro de Ajustes el menú se queda quieto y sólo entra el contenido (lo anima SettingsLayout).
+                    initial={
+                        component === paginaAnterior || (component.startsWith('settings/') && paginaAnterior?.startsWith('settings/'))
+                            ? false
+                            : { opacity: 0 }
+                    }
                     animate={{ opacity: 1, transition: { duration: 0.16, ease: EASE_SALIDA } }}
                     className="min-h-0 flex-1 overflow-y-auto"
                 >
@@ -112,6 +123,7 @@ export default function AppBarraLayout({ children, breadcrumbs = [] }: { childre
 
             <HanamiZona>
                 <DialogoAtajos abierto={atajos} onCambio={setAtajos} />
+                {bienvenida && <Bienvenida />}
             </HanamiZona>
             {probador && <Probador />}
         </div>

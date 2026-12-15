@@ -5,6 +5,7 @@ import {
     ArrowRight01Icon,
     ArrowUp01Icon,
     Building03Icon,
+    CrownIcon,
     KeyboardIcon,
     Logout03Icon,
     Moon02Icon,
@@ -237,6 +238,11 @@ export function MenuCuenta({ onAtajos }: { onAtajos: () => void }) {
                                 <Fila icono={UserGroupIcon} href="/settings/equipo" onClick={cerrar}>
                                     Equipo
                                 </Fila>
+                                {auth.superAdmin && (
+                                    <Fila icono={CrownIcon} href="/superadmin" onClick={cerrar}>
+                                        Panel de super admin
+                                    </Fila>
+                                )}
                                 <Fila
                                     icono={KeyboardIcon}
                                     onClick={() => {
