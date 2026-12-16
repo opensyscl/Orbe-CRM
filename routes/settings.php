@@ -3,6 +3,7 @@
 use App\Enums\Rol;
 use App\Http\Controllers\Settings\CanalesController;
 use App\Http\Controllers\Settings\CorreoController;
+use App\Http\Controllers\Settings\EmpresaController;
 use App\Http\Controllers\Settings\EquipoController;
 use App\Http\Controllers\Settings\FacturacionController;
 use App\Http\Controllers\Settings\PasswordController;
@@ -28,6 +29,13 @@ Route::middleware(['auth', 'empresa'])->group(function () {
     Route::get('settings/appearance', function () {
         return Inertia::render('settings/appearance');
     })->name('appearance');
+
+    Route::get('settings/empresa', [EmpresaController::class, 'edit'])->name('empresa.edit');
+    Route::middleware('can:'.Rol::PERMISO_EQUIPO)->group(function () {
+        Route::patch('settings/empresa', [EmpresaController::class, 'update'])->name('empresa.update');
+        Route::post('settings/empresa/logo', [EmpresaController::class, 'logo'])->name('empresa.logo');
+        Route::delete('settings/empresa/logo', [EmpresaController::class, 'quitarLogo'])->name('empresa.logo.quitar');
+    });
 
     Route::get('settings/equipo', [EquipoController::class, 'index'])->name('equipo.index');
     Route::middleware('can:'.Rol::PERMISO_EQUIPO)->group(function () {

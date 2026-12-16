@@ -91,6 +91,7 @@ function ItemNav({
     nombre,
     icono = true,
     porLeer = 0,
+    suave = false,
 }: {
     destino: Destino;
     texto?: string;
@@ -98,6 +99,8 @@ function ItemNav({
     nombre?: string;
     icono?: boolean;
     porLeer?: number;
+    /** El número en gris: dentro de Conversaciones sólo «Todas» lleva el azul. */
+    suave?: boolean;
 }) {
     return (
         <Button
@@ -109,7 +112,7 @@ function ItemNav({
         >
             {icono && (destino.kubai ? <IconoKubai icono={destino.kubai} /> : <Icono icono={destino.icono} />)}
             <span className="truncate">{texto ?? destino.texto}</span>
-            <Contador n={porLeer} />
+            <Contador n={porLeer} suave={suave} />
         </Button>
     );
 }
@@ -118,7 +121,7 @@ function ItemNav({
  * El número de mensajes por leer. Aparece y se va con un pop corto; cuando llega uno nuevo, los dígitos ruedan
  * (NumberFlow) y la pastilla da un saltito. Con movimiento reducido sólo cambia el número.
  */
-function Contador({ n, className = '-mr-1 ml-auto shrink-0' }: { n: number; className?: string }) {
+function Contador({ n, className = '-mr-1 ml-auto shrink-0', suave = false }: { n: number; className?: string; suave?: boolean }) {
     const quieto = useReducedMotion();
     const [salto, animar] = useAnimate<HTMLSpanElement>();
     const antes = useRef(n);
@@ -142,7 +145,10 @@ function Contador({ n, className = '-mr-1 ml-auto shrink-0' }: { n: number; clas
                 >
                     <span
                         ref={salto}
-                        className="contador-kubai grid h-[18px] min-w-[18px] place-items-center rounded-[6px] px-1 pb-px text-[11px] leading-none font-semibold tabular-nums"
+                        className={cn(
+                            'grid h-[18px] min-w-[18px] place-items-center rounded-[6px] px-1 pb-px text-[11px] leading-none font-semibold tabular-nums',
+                            suave ? 'bg-muted-foreground/12 text-muted-foreground' : 'contador-kubai',
+                        )}
                     >
                         <NumberFlow value={Math.min(n, 99)} suffix={n > 99 ? '+' : undefined} {...NUMERO} />
                         <span className="sr-only"> sin leer</span>
@@ -387,13 +393,21 @@ export function BarraLateral({ onAtajos, plegada = false, onPlegar }: { onAtajos
                         activo={lugar === 'todas'}
                         porLeer={porLeer?.todas}
                     />
-                    <ItemNav destino={d['menciones']} texto="Menciones" icono={false} activo={lugar === 'menciones'} porLeer={porLeer?.menciones} />
+                    <ItemNav
+                        destino={d['menciones']}
+                        texto="Menciones"
+                        icono={false}
+                        activo={lugar === 'menciones'}
+                        porLeer={porLeer?.menciones}
+                        suave
+                    />
                     <ItemNav
                         destino={d['sin-atender']}
                         texto="Sin atender"
                         icono={false}
                         activo={lugar === 'sin-atender'}
                         porLeer={porLeer?.sinAtender}
+                        suave
                     />
                     <Grupo texto="Canales" nombre="Grupo Canales">
                         <ItemNav
@@ -402,8 +416,9 @@ export function BarraLateral({ onAtajos, plegada = false, onPlegar }: { onAtajos
                             nombre="Canal WhatsApp"
                             activo={lugar === 'whatsapp'}
                             porLeer={porLeer?.whatsapp}
+                            suave
                         />
-                        <ItemNav destino={d.web} texto="Web" nombre="Canal Web" activo={lugar === 'web'} porLeer={porLeer?.web} />
+                        <ItemNav destino={d.web} texto="Web" nombre="Canal Web" activo={lugar === 'web'} porLeer={porLeer?.web} suave />
                     </Grupo>
                 </Grupo>
                 {auth.puede?.gestionarEquipo && <ItemNav destino={d.agentes} activo={lugar === 'agentes'} />}

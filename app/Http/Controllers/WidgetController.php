@@ -46,6 +46,20 @@ class WidgetController extends Controller
         return Inertia::render('widget/marco', [
             'clave' => $empresa?->widget_clave,
             'empresa' => Str::limit(trim($request->string('empresa')->toString()), 60, '') ?: ($empresa->nombre ?? config('app.name')),
+            'logo' => $empresa?->logo_url,
+        ]);
+    }
+
+    /** `/c/{slug}`: el chat de la empresa a pantalla completa, para compartir el link. */
+    public function pagina(string $slug): Response
+    {
+        $empresa = Empresa::query()->where('estado', 'activa')->where('slug', $slug)->first();
+        abort_unless($empresa instanceof Empresa, 404);
+
+        return Inertia::render('widget/pagina', [
+            'clave' => $empresa->widget_clave,
+            'empresa' => $empresa->nombre,
+            'logo' => $empresa->logo_url,
         ]);
     }
 

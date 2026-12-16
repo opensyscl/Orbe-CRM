@@ -75,16 +75,22 @@ function Burbuja({ m }: { m: MensajeWidget }) {
 export function ChatWidget({
     empresa = 'Orbe CRM',
     clave = null,
+    logo = null,
+    pagina = false,
     alCambiar,
 }: {
     empresa?: string;
+    /** El logo de la empresa (Ajustes › Empresa); sin él, el de Orbe. */
+    logo?: string | null;
+    /** En `/c/{slug}`: el chat ocupa la página, siempre abierto y sin botón flotante. */
+    pagina?: boolean;
     /** La clave pública de la empresa: el primer mensaje entra a su bandeja. */
     clave?: string | null;
     alCambiar?: (abierto: boolean) => void;
 }) {
     // Un token por empresa: el mismo navegador puede chatear con dos webs distintas.
     const guardado = `${CLAVE}:${clave ?? ''}`;
-    const [abierto, setAbierto] = useState(false);
+    const [abierto, setAbierto] = useState(pagina);
     const [token, setToken] = useState<string | null>(() => localStorage.getItem(guardado));
     const [mensajes, setMensajes] = useState<MensajeWidget[]>([]);
     const [nombre, setNombre] = useState('');
@@ -159,27 +165,36 @@ export function ChatWidget({
     };
 
     return (
-        <HanamiZona className="widget-chat fixed right-5 z-40 flex flex-col items-end gap-3">
+        <HanamiZona
+            className={cn(pagina ? 'grid min-h-dvh place-items-center p-0 sm:p-6' : 'widget-chat fixed right-5 z-40 flex flex-col items-end gap-3')}
+        >
             {token && <Escucha token={token} onMensaje={llego} />}
 
             {abierto && (
                 <section
                     aria-label={`Chat con ${empresa}`}
-                    className="border-border bg-card motion-safe:animate-aparecer flex h-[min(560px,calc(100dvh-140px))] w-[min(380px,calc(100vw-40px))] flex-col overflow-hidden rounded-3xl border shadow-2xl"
+                    className={cn(
+                        'border-border bg-card motion-safe:animate-aparecer flex flex-col overflow-hidden border',
+                        pagina
+                            ? 'h-dvh w-full sm:h-[min(720px,calc(100dvh-48px))] sm:max-w-[480px] sm:rounded-3xl'
+                            : 'h-[min(560px,calc(100dvh-140px))] w-[min(380px,calc(100vw-40px))] rounded-3xl shadow-2xl',
+                    )}
                 >
                     <header className="bg-primary text-primary-foreground flex items-center gap-3 px-4 py-3.5">
-                        <img src="/logo.svg" alt="" className="size-9 shrink-0" />
+                        <img src={logo ?? '/logo.svg'} alt="" className={cn('size-9 shrink-0', logo && 'bg-card rounded-full object-cover')} />
                         <div className="min-w-0 flex-1">
                             <h2 className="truncate text-sm font-semibold">{empresa}</h2>
                             <p className="truncate text-xs opacity-75">Respondemos en minutos</p>
                         </div>
-                        <Button
-                            aria-label="Cerrar el chat"
-                            onClick={alternar}
-                            className="text-primary-foreground! hover:bg-primary-foreground/10! size-8! rounded-full! bg-transparent! p-0!"
-                        >
-                            <HugeiconsIcon icon={Cancel01Icon} size={16} className="size-4" aria-hidden />
-                        </Button>
+                        {!pagina && (
+                            <Button
+                                aria-label="Cerrar el chat"
+                                onClick={alternar}
+                                className="text-primary-foreground! hover:bg-primary-foreground/10! size-8! rounded-full! bg-transparent! p-0!"
+                            >
+                                <HugeiconsIcon icon={Cancel01Icon} size={16} className="size-4" aria-hidden />
+                            </Button>
+                        )}
                     </header>
 
                     <ol ref={caja} aria-label="Mensajes del chat" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
@@ -237,20 +252,22 @@ export function ChatWidget({
                 </section>
             )}
 
-            <Button
-                aria-label={abierto ? 'Cerrar el chat' : 'Abrir el chat'}
-                aria-expanded={abierto}
-                onClick={alternar}
-                data-variant="solid"
-                className="relative size-14! rounded-full! p-0! shadow-xl transition-transform active:scale-95"
-            >
-                <HugeiconsIcon icon={abierto ? Cancel01Icon : Message01Icon} size={24} className="size-6" aria-hidden />
-                {sinLeer > 0 && !abierto && (
-                    <span className="bg-danger border-background text-background absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full border-2 text-[10px] font-semibold">
-                        {sinLeer}
-                    </span>
-                )}
-            </Button>
+            {!pagina && (
+                <Button
+                    aria-label={abierto ? 'Cerrar el chat' : 'Abrir el chat'}
+                    aria-expanded={abierto}
+                    onClick={alternar}
+                    data-variant="solid"
+                    className="relative size-14! rounded-full! p-0! shadow-xl transition-transform active:scale-95"
+                >
+                    <HugeiconsIcon icon={abierto ? Cancel01Icon : Message01Icon} size={24} className="size-6" aria-hidden />
+                    {sinLeer > 0 && !abierto && (
+                        <span className="bg-danger border-background text-background absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full border-2 text-[10px] font-semibold">
+                            {sinLeer}
+                        </span>
+                    )}
+                </Button>
+            )}
         </HanamiZona>
     );
 }

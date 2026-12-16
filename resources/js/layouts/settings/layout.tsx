@@ -3,7 +3,7 @@ import Heading from '@/components/heading';
 import { IconoCanal } from '@/components/icono-canal';
 import { Separator } from '@/components/ui/separator';
 import { ZonaScroll } from '@/components/zona-scroll';
-import { ArrowDown01Icon } from '@/lib/iconos';
+import { ArrowDown01Icon, Store01Icon } from '@/lib/iconos';
 import { ENTRA, REACOMODA, SE_VA } from '@/lib/movimiento';
 import { cn } from '@/lib/utils';
 import { type NavItem } from '@/types';
@@ -142,6 +142,13 @@ export default function SettingsLayout({ children, completo = false }: { childre
                 <aside className="flex w-full max-w-xl flex-col lg:w-56 lg:shrink-0">
                     <ZonaScroll etiqueta="Menú de Ajustes">
                         <div className="lg:pb-6">
+                            <nav aria-label="Información básica" className="mb-4 flex flex-col gap-0.5">
+                                <p className="text-foreground flex h-8 items-center px-3 text-sm font-semibold">Información básica</p>
+                                <Opcion url="/settings/empresa" actual={currentPath}>
+                                    <HugeiconsIcon icon={Store01Icon} size={16} className="size-4 shrink-0" aria-hidden />
+                                    Empresa
+                                </Opcion>
+                            </nav>
                             <nav aria-label="Ajustes" className="flex flex-col gap-0.5">
                                 {sidebarNavItems.map((item) => (
                                     <Opcion key={item.url} url={item.url} actual={currentPath}>

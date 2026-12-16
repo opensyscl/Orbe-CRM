@@ -31,6 +31,8 @@ Route::post('webhooks/mercadopago', MercadoPagoController::class)->middleware('t
 
 Route::get('widget/demo', [WidgetController::class, 'demo'])->name('widget.demo');
 Route::get('widget/marco', [WidgetController::class, 'marco'])->name('widget.marco');
+// La página pública del chat de cada empresa: el link que se comparte (Ajustes › Empresa).
+Route::get('c/{slug}', [WidgetController::class, 'pagina'])->name('widget.pagina');
 Route::prefix('widget/api')->middleware('throttle:60,1')->group(function () {
     Route::get('conversacion', [WidgetController::class, 'conversacion'])->name('widget.conversacion');
     Route::post('mensajes', [WidgetController::class, 'enviar'])->middleware('throttle:20,1')->name('widget.mensajes');

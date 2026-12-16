@@ -76,6 +76,7 @@ class TodaLaAppTest extends TestCase
             'factura' => $factura->id,
             'agente' => $agente->id,
             'empresa' => $empresa->id,
+            'slug' => $empresa->slug,
             'canal' => 'whatsapp',
             'token' => 'token-de-prueba',
             'id' => $this->admin->id,
