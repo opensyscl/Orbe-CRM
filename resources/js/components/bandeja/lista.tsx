@@ -1,4 +1,5 @@
 import { EsqueletoQueLlena } from '@/components/esqueleto-que-llena';
+import { Etiqueta } from '@/components/etiqueta';
 import { Subrayado } from '@/components/subrayado';
 import { ZonaScroll } from '@/components/zona-scroll';
 import { ArrowDown01Icon, Cancel01Icon, FilterHorizontalIcon, SortingDownIcon, Tick02Icon } from '@/lib/iconos';
@@ -48,7 +49,7 @@ function Fila({ c, activa, href, nombre, yo }: { c: ConversacionResumen; activa:
     const noLeidos = activa ? 0 : c.noLeidos;
     const espera = esperaRespuesta(c);
     // Lo asignado a uno mismo no se repite en cada fila; sí quién la tiene si es otra persona o nadie.
-    const meta = [c.agente ? (c.agente.id === yo ? null : c.agente.nombre) : 'Sin asignar', c.etiquetas.join(', ')].filter(Boolean).join(' · ');
+    const quien = c.agente ? (c.agente.id === yo ? null : c.agente.nombre) : 'Sin asignar';
 
     return (
         <Button
@@ -94,7 +95,14 @@ function Fila({ c, activa, href, nombre, yo }: { c: ConversacionResumen; activa:
                 </span>
                 {noLeidos > 0 && <span className="sr-only">{noLeidos > 99 ? '99+' : noLeidos} sin leer</span>}
                 {espera && <span className="sr-only">Esperando respuesta</span>}
-                {meta && <span className="text-muted-foreground/80 truncate text-xs">{meta}</span>}
+                {(quien || c.etiquetas.length > 0) && (
+                    <span className="mt-1 flex min-w-0 items-center gap-1 overflow-hidden">
+                        {quien && <span className="text-muted-foreground/80 mr-0.5 shrink-0 text-xs">{quien}</span>}
+                        {c.etiquetas.map((e) => (
+                            <Etiqueta key={e} texto={e} />
+                        ))}
+                    </span>
+                )}
             </span>
         </Button>
     );

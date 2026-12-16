@@ -1,4 +1,4 @@
-import { Insignia, tonoDeTexto } from '@/components/insignia';
+import { Etiqueta } from '@/components/etiqueta';
 import { Cancel01Icon } from '@/lib/iconos';
 import { type BandejaProps } from '@/types/bandeja';
 import { Input } from '@hanami/ui/input';
@@ -43,19 +43,16 @@ export function EditorEtiquetas({ conversacionId, etiquetas }: { conversacionId:
                 <ul aria-label="Etiquetas de la conversación" className="flex flex-wrap gap-1">
                     {etiquetas.map((e) => (
                         <li key={e}>
-                            <Insignia tono={tonoDeTexto(e)} className="pr-0.5">
-                                <span className="flex items-center gap-0.5">
-                                    {e}
-                                    <button
-                                        type="button"
-                                        aria-label={`Quitar la etiqueta ${e}`}
-                                        onClick={() => guardar(etiquetas.filter((x) => x !== e))}
-                                        className="grid size-4 place-items-center rounded-full opacity-60 hover:opacity-100"
-                                    >
-                                        <HugeiconsIcon icon={Cancel01Icon} size={10} className="size-2.5" aria-hidden />
-                                    </button>
-                                </span>
-                            </Insignia>
+                            <Etiqueta texto={e} className="pr-0.5">
+                                <button
+                                    type="button"
+                                    aria-label={`Quitar la etiqueta ${e}`}
+                                    onClick={() => guardar(etiquetas.filter((x) => x !== e))}
+                                    className="grid size-4 place-items-center rounded-full opacity-60 hover:opacity-100"
+                                >
+                                    <HugeiconsIcon icon={Cancel01Icon} size={10} className="size-2.5" aria-hidden />
+                                </button>
+                            </Etiqueta>
                         </li>
                     ))}
                 </ul>
