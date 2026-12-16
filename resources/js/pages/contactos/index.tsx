@@ -1,5 +1,6 @@
 import { Avatar } from '@/components/bandeja/avatar';
 import { CANALES, ESTADOS, haceCuanto } from '@/components/bandeja/util';
+import { EsqueletoQueLlena } from '@/components/esqueleto-que-llena';
 import { HanamiZona } from '@/components/hanami-zona';
 import { NegociosDelContacto } from '@/components/ventas/negocios-del-contacto';
 import { ZonaScroll } from '@/components/zona-scroll';
@@ -18,7 +19,6 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Skeleton } from 'skullet/react';
 
 const CAMPOS = [
     { clave: 'nombre', etiqueta: 'Nombre', tipo: 'text' },
@@ -388,9 +388,9 @@ export default function Contactos({ q, contactos, contacto }: ContactosProps) {
                 </section>
                 {contacto ? (
                     // Mientras llega otro contacto, el esqueleto con la forma de esta ficha.
-                    <Skeleton loading={cambiando} label="Cargando el contacto" className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <EsqueletoQueLlena loading={cambiando} label="Cargando el contacto" className="min-w-0">
                         <Ficha key={contacto.id} contacto={contacto} />
-                    </Skeleton>
+                    </EsqueletoQueLlena>
                 ) : (
                     <div className="hidden min-w-0 flex-1 flex-col items-center justify-center gap-3 p-8 text-center md:flex">
                         <span className="bg-muted grid size-16 place-items-center rounded-3xl">

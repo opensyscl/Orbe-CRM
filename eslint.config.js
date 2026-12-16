@@ -38,7 +38,7 @@ export default [
         },
     },
     {
-        files: ['.claude/hooks/**/*.mjs'],
+        files: ['.claude/hooks/**/*.mjs', 'tests/navegador/**/*.mjs'],
         languageOptions: {
             globals: {
                 ...globals.node,

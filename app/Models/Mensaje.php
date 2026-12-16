@@ -81,4 +81,14 @@ class Mensaje extends Model
 
         return $ids;
     }
+
+    /**
+     * De dónde sale la empresa cuando se crea sin empresa actual.
+     *
+     * @return BelongsTo<Conversacion, $this>
+     */
+    public function padreConEmpresa(): BelongsTo
+    {
+        return $this->conversacion();
+    }
 }

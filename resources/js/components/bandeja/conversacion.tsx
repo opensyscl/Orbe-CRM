@@ -1,3 +1,4 @@
+import { EsqueletoQueLlena } from '@/components/esqueleto-que-llena';
 import { Subrayado } from '@/components/subrayado';
 import { useNavegando } from '@/hooks/use-navegando';
 import {
@@ -24,7 +25,6 @@ import { Link, router } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Skeleton } from 'skullet/react';
 import { Avatar } from './avatar';
 import { FichaContacto } from './ficha';
 import { MenuMenciones, useMenciones } from './menciones';
@@ -343,11 +343,13 @@ function AccionesEstado({ conversacion }: { conversacion: ConversacionDetalle })
 function MasOpciones({
     conversacion,
     yo,
+    volver,
     fichaAlLado,
     onAlternarFicha,
 }: {
     conversacion: ConversacionDetalle;
     yo: number;
+    volver: string;
     fichaAlLado: boolean | null;
     onAlternarFicha: () => void;
 }) {
@@ -357,6 +359,8 @@ function MasOpciones({
         ficha: onAlternarFicha,
         asignarme: () => asignar(yo),
         desasignar: () => asignar(null),
+        // Vuelve a la lista: quedarse en la conversación la marcaría leída de nuevo.
+        'no-leida': () => router.patch(`/conversaciones/${conversacion.id}/leida`, { leida: false, volver }, { preserveScroll: true }),
     };
 
     return (
@@ -371,6 +375,8 @@ function MasOpciones({
                 {fichaAlLado !== null && <MenuSeparator />}
                 {conversacion.agente?.id !== yo && <MenuItem value="asignarme">Asignarme la conversación</MenuItem>}
                 {conversacion.agente && <MenuItem value="desasignar">Quitar la asignación</MenuItem>}
+                <MenuSeparator />
+                <MenuItem value="no-leida">Marcar como no leída</MenuItem>
             </MenuContent>
         </Menu>
     );
@@ -423,7 +429,7 @@ export function VistaConversacion({
                     </p>
                 </div>
                 <AccionesEstado conversacion={conversacion} />
-                <MasOpciones conversacion={conversacion} yo={yo} fichaAlLado={fichaAlLado} onAlternarFicha={onAlternarFicha} />
+                <MasOpciones conversacion={conversacion} yo={yo} volver={volver} fichaAlLado={fichaAlLado} onAlternarFicha={onAlternarFicha} />
             </header>
 
             <Tabs value={vista} onValueChange={(v) => v && onVista(v as Vista)} className="flex min-h-0 flex-1 flex-col">
@@ -438,9 +444,9 @@ export function VistaConversacion({
                 </TabsList>
                 <TabsPanel value="mensajes" className="flex min-h-0 flex-1 flex-col p-0! data-[hidden]:hidden">
                     {/* Mientras llega otra conversación, el esqueleto con la forma de esta (Skullet la mide). */}
-                    <Skeleton loading={cambiando} label="Cargando la conversación" className="flex min-h-0 flex-1 flex-col">
+                    <EsqueletoQueLlena loading={cambiando} label="Cargando la conversación">
                         <Mensajes mensajes={conversacion.mensajes} contacto={contacto} />
-                    </Skeleton>
+                    </EsqueletoQueLlena>
                     <Compositor key={conversacion.id} conversacion={conversacion} equipo={agentes.filter((a) => a.id !== yo)} />
                 </TabsPanel>
                 <TabsPanel value="ficha" className="min-h-0 flex-1 overflow-y-auto p-0!">

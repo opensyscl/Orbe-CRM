@@ -139,4 +139,14 @@ class Negocio extends Model
             }
         }
     }
+
+    /**
+     * De dónde sale la empresa cuando se crea sin empresa actual.
+     *
+     * @return BelongsTo<Contacto, $this>
+     */
+    public function padreConEmpresa(): BelongsTo
+    {
+        return $this->contacto();
+    }
 }

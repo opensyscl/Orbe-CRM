@@ -11,6 +11,7 @@ use App\Http\Requests\Conversaciones\AsignarRequest;
 use App\Http\Requests\Conversaciones\CambiarDatosRequest;
 use App\Http\Requests\Conversaciones\CambiarEstadoRequest;
 use App\Http\Requests\Conversaciones\EnviarMensajeRequest;
+use App\Http\Requests\Conversaciones\MarcarLeidaRequest;
 use App\Models\Conversacion;
 use App\Models\Mensaje;
 use App\Models\User;
@@ -85,5 +86,19 @@ class ConversacionAccionesController extends Controller
         BandejaCambio::dispatch($conversacion->id, 'datos', $request->user()?->id);
 
         return back();
+    }
+
+    /**
+     * Leída deja el contador en cero; no leída deja al menos uno. Sin leer se vuelve a la lista: si se quedara en la
+     * conversación, abrirla la marcaría leída otra vez.
+     */
+    public function marcarLeida(MarcarLeidaRequest $request, Conversacion $conversacion): RedirectResponse
+    {
+        $leida = $request->boolean('leida');
+        $conversacion->update(['no_leidos' => $leida ? 0 : max(1, $conversacion->no_leidos)]);
+
+        BandejaCambio::dispatch($conversacion->id, 'datos', $request->user()?->id);
+
+        return $leida ? back() : redirect($request->validated('volver') ?? route('conversaciones.index'));
     }
 }

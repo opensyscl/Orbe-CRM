@@ -2,7 +2,7 @@
 
 namespace App\Events;
 
-use App\Support\EmpresaActual;
+use App\Models\Conversacion;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -16,7 +16,8 @@ class BandejaCambio implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets;
 
-    /** La empresa donde pasó: cada una tiene su canal. */
+    /** La empresa de la conversación: cada una tiene su canal. Sale de la conversación y no de la petición, porque
+     * la consola y los jobs no tienen empresa actual. */
     private ?int $empresaId;
 
     /** @param 'mensaje'|'estado'|'asignacion'|'datos' $tipo */
@@ -25,7 +26,7 @@ class BandejaCambio implements ShouldBroadcastNow
         public string $tipo,
         public ?int $porUsuario = null,
     ) {
-        $this->empresaId = app(EmpresaActual::class)->id();
+        $this->empresaId = Conversacion::withoutGlobalScopes()->whereKey($conversacionId)->value('empresa_id');
     }
 
     public function broadcastOn(): PrivateChannel

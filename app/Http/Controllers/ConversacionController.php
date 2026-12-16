@@ -31,7 +31,8 @@ class ConversacionController extends Controller
 
     public function show(Request $request, Conversacion $conversacion): Response
     {
-        if ($conversacion->no_leidos > 0) {
+        // Abrirla la deja leída; precargarla (pasar el mouse por la lista) no.
+        if ($conversacion->no_leidos > 0 && $request->header('Purpose') !== 'prefetch') {
             $conversacion->update(['no_leidos' => 0]);
         }
 

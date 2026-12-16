@@ -1,20 +1,23 @@
+import { EsqueletoQueLlena } from '@/components/esqueleto-que-llena';
 import { Insignia, tonoDeTexto } from '@/components/insignia';
 import { Subrayado } from '@/components/subrayado';
 import { ZonaScroll } from '@/components/zona-scroll';
 import { ArrowDown01Icon, Cancel01Icon, FilterHorizontalIcon, SortingDownIcon, Tick02Icon } from '@/lib/iconos';
-import { REACOMODA } from '@/lib/movimiento';
+import { LLEGA, NUMERO, REACOMODA } from '@/lib/movimiento';
 import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
 import { type BandejaProps, type ConversacionResumen, type Estado, type Pestana } from '@/types/bandeja';
 import { Button } from '@hanami/ui/button';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@hanami/ui/menu';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@hanami/ui/tabs';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import NumberFlow from '@number-flow/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { Skeleton } from 'skullet/react';
 import { Avatar } from './avatar';
+import { MenuFila } from './menu-fila';
 import { CANALES, ESTADOS, VISTAS, conQuery, haceCuanto, queryDe } from './util';
 
 const PESTANAS: { valor: Pestana; texto: string; conteo: keyof BandejaProps['conteos'] }[] = [
@@ -32,10 +35,12 @@ function Marca({ activo }: { activo: boolean }) {
 function Fila({ c, activa, href, nombre }: { c: ConversacionResumen; activa: boolean; href: string; nombre: string }) {
     const canal = CANALES[c.canal];
     const ultimo = c.ultimoMensaje;
+    // La que está abierta ya se leyó: el contador se va al tiro, sin esperar la respuesta del servidor.
+    const noLeidos = activa ? 0 : c.noLeidos;
 
     return (
         <Button
-            render={<Link href={href} preserveScroll preserveState prefetch />}
+            render={<Link href={href} preserveScroll preserveState />}
             aria-label={nombre}
             aria-current={activa ? 'page' : undefined}
             className={cn(
@@ -46,30 +51,31 @@ function Fila({ c, activa, href, nombre }: { c: ConversacionResumen; activa: boo
             {activa && (
                 <motion.span layoutId="bandeja-activa" transition={REACOMODA} aria-hidden className="bg-primary absolute inset-y-0 left-0 w-0.5" />
             )}
-            <Avatar nombre={c.contacto.nombre} semilla={c.contacto.id} className="mt-0.5" />
+            <Avatar nombre={c.contacto.nombre} semilla={c.contacto.id} className="mt-0.5 self-start" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-muted-foreground flex items-center gap-2 text-xs">
                     <span className="flex min-w-0 items-center gap-1">
                         <HugeiconsIcon icon={canal.icono} size={12} className="size-3 shrink-0" aria-hidden />
                         <span className="truncate">{canal.nombre}</span>
                     </span>
-                    <span className="ml-auto max-w-[45%] truncate">{c.agente ? c.agente.nombre : 'Sin asignar'}</span>
+                    {/* Al pasar por encima, ahí va el botón «…» del menú de la fila. */}
+                    <span className="ml-auto max-w-[45%] truncate group-hover/fila:invisible group-has-[[aria-expanded=true]]/fila:invisible">
+                        {c.agente ? c.agente.nombre : 'Sin asignar'}
+                    </span>
                 </span>
                 <span className="flex items-baseline gap-2">
-                    <span className={cn('min-w-0 flex-1 truncate text-sm', c.noLeidos > 0 ? 'font-semibold' : 'font-medium')}>
-                        {c.contacto.nombre}
-                    </span>
+                    <span className={cn('min-w-0 flex-1 truncate text-sm', noLeidos > 0 ? 'font-semibold' : 'font-medium')}>{c.contacto.nombre}</span>
                     <time dateTime={c.ultimoMensajeAt ?? undefined} className="text-muted-foreground shrink-0 text-xs tabular-nums">
                         {haceCuanto(c.ultimoMensajeAt)}
                     </time>
                 </span>
                 <span className="flex items-center gap-2">
-                    <span className={cn('min-w-0 flex-1 truncate text-[13px]', c.noLeidos > 0 ? 'text-foreground' : 'text-muted-foreground')}>
+                    <span className={cn('min-w-0 flex-1 truncate text-[13px]', noLeidos > 0 ? 'text-foreground' : 'text-muted-foreground')}>
                         {ultimo ? { contacto: '', agente: 'Equipo: ', bot: 'Bot: ' }[ultimo.autor] + ultimo.cuerpo : 'Sin mensajes'}
                     </span>
-                    {c.noLeidos > 0 && (
+                    {noLeidos > 0 && (
                         <span className="bg-primary text-primary-foreground grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-1 text-[11px] font-semibold tabular-nums">
-                            {c.noLeidos > 99 ? '99+' : c.noLeidos}
+                            {noLeidos > 99 ? '99+' : noLeidos}
                             <span className="sr-only"> sin leer</span>
                         </span>
                     )}
@@ -168,6 +174,7 @@ function FilasVirtuales({
     nombreDe: (c: ConversacionResumen) => string;
 }) {
     const zona = useRef<HTMLDivElement>(null);
+    const { auth } = usePage<SharedData>().props;
     const fantasmas = hayMas && !error ? POR_PAGINA_FANTASMA : 0;
     const virtual = useVirtualizer({
         count: lista.length + fantasmas,
@@ -178,6 +185,18 @@ function FilasVirtuales({
     });
     const filas = virtual.getVirtualItems();
     const ultima = filas[filas.length - 1]?.index ?? 0;
+
+    // El último mensaje que se vio de cada conversación. Entra con LLEGA sólo la que ya estaba en la lista y recibió
+    // un mensaje del contacto: no la que se acaba de crear ni la que cambió porque respondió el equipo. La key de la
+    // fila lleva la hora, así la animación corre una sola vez por mensaje.
+    const vistas = useRef<Map<number, string | null> | null>(null);
+    const llego = (c: ConversacionResumen) => {
+        const antes = vistas.current?.get(c.id);
+        return antes !== undefined && antes !== c.ultimoMensajeAt && c.ultimoMensaje?.autor === 'contacto';
+    };
+    useEffect(() => {
+        vistas.current = new Map(lista.map((c) => [c.id, c.ultimoMensajeAt]));
+    }, [lista]);
 
     // Cuando faltan 20 filas para el final, la página que sigue: al llegar abajo normalmente ya está.
     useEffect(() => {
@@ -198,7 +217,22 @@ function FilasVirtuales({
                             style={{ transform: `translateY(${f.start}px)` }}
                         >
                             {c ? (
-                                <Fila c={c} activa={c.id === abierta} href={conQuery(`/conversaciones/${c.id}`, query)} nombre={nombreDe(c)} />
+                                <motion.div key={c.ultimoMensajeAt ?? ''} {...LLEGA} initial={llego(c) ? LLEGA.initial : false}>
+                                    <MenuFila
+                                        c={c}
+                                        nombre={nombreDe(c)}
+                                        yo={auth.user.id}
+                                        abierta={abierta}
+                                        lista={conQuery('/conversaciones', query)}
+                                    >
+                                        <Fila
+                                            c={c}
+                                            activa={c.id === abierta}
+                                            href={conQuery(`/conversaciones/${c.id}`, query)}
+                                            nombre={nombreDe(c)}
+                                        />
+                                    </MenuFila>
+                                </motion.div>
                             ) : (
                                 <FilaFantasma />
                             )}
@@ -338,7 +372,14 @@ export function ListaConversaciones({
                             className="text-muted-foreground hover:text-foreground aria-selected:text-foreground flex h-10! items-center gap-1.5 rounded-none! border-0! bg-transparent! px-0! text-sm font-medium shadow-none!"
                         >
                             {p.texto}
-                            <span className="bg-muted text-muted-foreground rounded-full px-1.5 text-[11px] tabular-nums">{conteos[p.conteo]}</span>
+                            <span
+                                className={cn(
+                                    'rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors duration-150',
+                                    pestana === p.valor ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary',
+                                )}
+                            >
+                                <NumberFlow value={conteos[p.conteo]} {...NUMERO} />
+                            </span>
                         </TabsTab>
                     ))}
                     <Subrayado />
@@ -346,13 +387,13 @@ export function ListaConversaciones({
                 {PESTANAS.map((p) => (
                     <TabsPanel key={p.valor} value={p.valor} className="flex min-h-0 flex-1 flex-col p-0! data-hidden:hidden">
                         {p.valor === pestana && (
-                            <Skeleton loading={pestana !== filtros.pestana} label="Cargando conversaciones" className="flex min-h-0 flex-1 flex-col">
+                            <EsqueletoQueLlena loading={pestana !== filtros.pestana} label="Cargando conversaciones">
                                 {conversaciones.length === 0 ? (
                                     <p className="text-muted-foreground px-6 py-16 text-center text-sm">No hay conversaciones en este grupo.</p>
                                 ) : (
                                     <FilasVirtuales key={JSON.stringify(query)} {...paginas} abierta={abierta} query={query} nombreDe={nombreDe} />
                                 )}
-                            </Skeleton>
+                            </EsqueletoQueLlena>
                         )}
                     </TabsPanel>
                 ))}

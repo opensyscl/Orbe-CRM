@@ -2,7 +2,6 @@
 
 namespace App\Events;
 
-use App\Support\EmpresaActual;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -16,13 +15,11 @@ class AgendaCambio implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets;
 
-    /** La empresa donde pasó: cada una tiene su canal. */
-    private ?int $empresaId;
-
-    public function __construct(public ?int $porUsuario = null)
-    {
-        $this->empresaId = app(EmpresaActual::class)->id();
-    }
+    /** @param  int|null  $empresaId  La empresa de la actividad: cada una tiene su canal. */
+    public function __construct(
+        private ?int $empresaId,
+        public ?int $porUsuario = null,
+    ) {}
 
     public function broadcastOn(): PrivateChannel
     {

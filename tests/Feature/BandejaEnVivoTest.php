@@ -6,8 +6,8 @@ use App\Enums\AutorMensaje;
 use App\Enums\EstadoConversacion;
 use App\Events\BandejaCambio;
 use App\Models\Conversacion;
-use App\Models\Empresa;
 use App\Models\User;
+use App\Support\EmpresaActual;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -37,10 +37,31 @@ class BandejaEnVivoTest extends TestCase
 
     public function test_el_evento_va_al_canal_privado_de_la_bandeja()
     {
-        $evento = new BandejaCambio(5, 'mensaje', 1);
+        $c = Conversacion::factory()->create();
+        $evento = new BandejaCambio($c->id, 'mensaje', 1);
 
-        $this->assertSame('private-empresa.'.Empresa::query()->value('id').'.bandeja', $evento->broadcastOn()->name);
+        $this->assertSame("private-empresa.{$c->empresa_id}.bandeja", $evento->broadcastOn()->name);
         $this->assertSame('bandeja.cambio', $evento->broadcastAs());
+    }
+
+    public function test_sin_empresa_actual_el_evento_va_a_la_empresa_de_la_conversacion()
+    {
+        $c = Conversacion::factory()->create();
+        $this->assertNotNull($c->empresa_id);
+
+        // Así corren la consola (bandeja:simular) y los jobs: sin empresa en la petición.
+        $evento = app(EmpresaActual::class)->en(null, fn () => new BandejaCambio($c->id, 'mensaje'));
+
+        $this->assertSame("private-empresa.{$c->empresa_id}.bandeja", $evento->broadcastOn()->name);
+    }
+
+    public function test_simular_desde_la_consola_deja_el_mensaje_en_la_empresa_de_la_conversacion()
+    {
+        $c = Conversacion::factory()->create();
+
+        app(EmpresaActual::class)->en(null, fn () => $this->artisan('bandeja:simular', ['conversacion' => $c->id, '--texto' => 'hola'])->assertSuccessful());
+
+        $this->assertSame($c->empresa_id, $c->mensajes()->latest('id')->first()?->empresa_id);
     }
 
     public function test_simular_crea_un_mensaje_del_contacto_y_reabre_la_conversacion()

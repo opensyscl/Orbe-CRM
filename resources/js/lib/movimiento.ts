@@ -19,3 +19,19 @@ export const FILA = {
     exit: { opacity: 0, scale: 0.98, transition: SE_VA },
     transition: REACOMODA,
 } as const;
+
+/**
+ * Una fila que se actualiza en vivo (llegó un mensaje): aparece desde transparente y desenfocada. Sin movimiento,
+ * porque la fila ya saltó a su lugar nuevo; el blur es poco para que el texto se lea apenas entra.
+ */
+export const LLEGA = {
+    initial: { opacity: 0, filter: 'blur(4px)' },
+    animate: { opacity: 1, filter: 'blur(0px)', transition: ENTRA },
+} as const;
+
+/** Lo mismo para NumberFlow, en milisegundos: los dígitos ruedan como lo que se reacomoda. */
+export const NUMERO = {
+    transformTiming: { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+    spinTiming: { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+    opacityTiming: { duration: 140, easing: 'ease-out' },
+} as const;

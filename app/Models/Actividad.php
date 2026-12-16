@@ -41,7 +41,7 @@ class Actividad extends Model
     {
         // Cada cambio avisa a las otras agendas abiertas y se copia al Google Calendar del responsable.
         static::saved(function (Actividad $actividad) {
-            AgendaCambio::dispatch($actividad->desdeFuera ? null : auth()->id());
+            AgendaCambio::dispatch($actividad->empresa_id, $actividad->desdeFuera ? null : auth()->id());
             // Si cambió de responsable, el evento sale del calendario del anterior.
             $anterior = $actividad->getOriginal('user_id');
             if ($actividad->wasChanged('user_id') && $actividad->google_event_id && $anterior) {
@@ -53,7 +53,7 @@ class Actividad extends Model
             }
         });
         static::deleted(function (Actividad $actividad) {
-            AgendaCambio::dispatch(auth()->id());
+            AgendaCambio::dispatch($actividad->empresa_id, auth()->id());
             if ($actividad->google_event_id && $actividad->user_id) {
                 SincronizarConGoogle::dispatch(null, $actividad->user_id, $actividad->google_event_id);
             }

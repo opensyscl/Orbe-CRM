@@ -105,6 +105,7 @@ Route::middleware(['auth', 'empresa'])->group(function () {
     Route::post('conversaciones/{conversacion}/mensajes', [ConversacionAccionesController::class, 'enviarMensaje'])->name('conversaciones.mensajes.store');
     Route::patch('conversaciones/{conversacion}/estado', [ConversacionAccionesController::class, 'cambiarEstado'])->name('conversaciones.estado');
     Route::patch('conversaciones/{conversacion}/datos', [ConversacionAccionesController::class, 'cambiarDatos'])->name('conversaciones.datos');
+    Route::patch('conversaciones/{conversacion}/leida', [ConversacionAccionesController::class, 'marcarLeida'])->name('conversaciones.leida');
     Route::patch('conversaciones/{conversacion}/asignacion', [ConversacionAccionesController::class, 'asignar'])->name('conversaciones.asignacion');
 });
 

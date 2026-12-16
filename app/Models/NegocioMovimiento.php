@@ -32,4 +32,14 @@ class NegocioMovimiento extends Model
     {
         return $this->belongsTo(User::class, 'user_id');
     }
+
+    /**
+     * De dónde sale la empresa cuando se crea sin empresa actual.
+     *
+     * @return BelongsTo<Etapa, $this>
+     */
+    public function padreConEmpresa(): BelongsTo
+    {
+        return $this->a();
+    }
 }
