@@ -1,3 +1,4 @@
+import { IconoKubai, type NombreKubai } from '@/components/icono-kubai';
 import { MenuCuenta } from '@/components/menu-cuenta';
 import {
     Analytics01Icon,
@@ -10,7 +11,6 @@ import {
     Home01Icon,
     InboxIcon,
     PencilEdit02Icon,
-    RoboticIcon,
     Search01Icon,
     Settings01Icon,
     Target02Icon,
@@ -27,24 +27,24 @@ import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 
-type Destino = { valor: string; texto: string; href: string; icono: IconSvgElement };
+type Destino = { valor: string; texto: string; href: string; icono: IconSvgElement; kubai?: NombreKubai };
 
 /** Lo que la barra y el buscador (Ctrl K) llevan a alguna parte. */
 export const DESTINOS: Destino[] = [
-    { valor: 'inicio', texto: 'Inicio', href: '/inicio', icono: Home01Icon },
-    { valor: 'mias', texto: 'Mi bandeja', href: '/conversaciones', icono: InboxIcon },
+    { valor: 'inicio', texto: 'Inicio', href: '/inicio', icono: Home01Icon, kubai: 'home' },
+    { valor: 'mias', texto: 'Mi bandeja', href: '/conversaciones', icono: InboxIcon, kubai: 'inbox' },
     { valor: 'todas', texto: 'Todas las conversaciones', href: '/conversaciones?pestana=todas', icono: BubbleChatIcon },
     { valor: 'menciones', texto: 'Menciones', href: '/conversaciones?pestana=todas&vista=menciones', icono: BubbleChatIcon },
     { valor: 'sin-atender', texto: 'Sin atender', href: '/conversaciones?pestana=todas&vista=sin-atender', icono: BubbleChatIcon },
     { valor: 'sin-asignar', texto: 'Sin asignar', href: '/conversaciones?pestana=sin-asignar', icono: BubbleChatIcon },
-    { valor: 'whatsapp', texto: 'Canal WhatsApp', href: '/conversaciones?pestana=todas&canal=whatsapp', icono: WhatsappIcon },
-    { valor: 'web', texto: 'Canal Web', href: '/conversaciones?pestana=todas&canal=web', icono: Globe02Icon },
-    { valor: 'conocimiento', texto: 'Conocimiento', href: '/conocimiento', icono: BookOpen01Icon },
-    { valor: 'contactos', texto: 'Contactos', href: '/contactos', icono: ContactBookIcon },
-    { valor: 'ventas', texto: 'Ventas', href: '/ventas', icono: Target02Icon },
-    { valor: 'agenda', texto: 'Agenda', href: '/agenda', icono: Calendar03Icon },
-    { valor: 'informes', texto: 'Informes', href: '/informes', icono: Analytics01Icon },
-    { valor: 'ajustes', texto: 'Ajustes', href: '/settings/profile', icono: Settings01Icon },
+    { valor: 'whatsapp', texto: 'Canal WhatsApp', href: '/conversaciones?pestana=todas&canal=whatsapp', icono: WhatsappIcon, kubai: 'phone' },
+    { valor: 'web', texto: 'Canal Web', href: '/conversaciones?pestana=todas&canal=web', icono: Globe02Icon, kubai: 'globe' },
+    { valor: 'conocimiento', texto: 'Conocimiento', href: '/conocimiento', icono: BookOpen01Icon, kubai: 'book' },
+    { valor: 'contactos', texto: 'Contactos', href: '/contactos', icono: ContactBookIcon, kubai: 'contactBook' },
+    { valor: 'ventas', texto: 'Ventas', href: '/ventas', icono: Target02Icon, kubai: 'chartLine' },
+    { valor: 'agenda', texto: 'Agenda', href: '/agenda', icono: Calendar03Icon, kubai: 'calendar' },
+    { valor: 'informes', texto: 'Informes', href: '/informes', icono: Analytics01Icon, kubai: 'chartBar' },
+    { valor: 'ajustes', texto: 'Ajustes', href: '/settings/profile', icono: Settings01Icon, kubai: 'settings' },
 ];
 
 const item =
@@ -89,38 +89,42 @@ function ItemNav({
     return (
         <Button
             render={<Link href={destino.href} prefetch />}
+            data-kubai-trigger={icono && destino.kubai ? '' : undefined}
             aria-label={nombre}
             aria-current={activo ? 'page' : undefined}
             className={cn(item, activo && 'bg-sidebar-accent font-medium')}
         >
-            {icono && <Icono icono={destino.icono} />}
+            {icono && (destino.kubai ? <IconoKubai icono={destino.kubai} /> : <Icono icono={destino.icono} />)}
             <span className="truncate">{texto ?? destino.texto}</span>
         </Button>
     );
 }
 
 /** Lo que todavía no existe: se ve, pero no lleva a una página rota. */
-function ItemPronto({ texto, icono }: { texto: string; icono?: IconSvgElement }) {
+function ItemPronto({ texto, kubai }: { texto: string; kubai?: NombreKubai }) {
+    // Envuelto: Kubai no anima dentro de un botón deshabilitado, y el aviso «Pronto» igual se puede recorrer.
     return (
-        <Button
-            disabled
-            focusableWhenDisabled
-            title="Pronto"
-            aria-label={`${texto} (pronto)`}
-            className={cn(item, 'cursor-default opacity-100 hover:bg-transparent')}
-        >
-            {icono && <Icono icono={icono} />}
-            <span className="truncate opacity-60">{texto}</span>
-            <span className="text-muted-foreground ml-auto text-[11px]">Pronto</span>
-        </Button>
+        <span data-kubai-trigger className="contents">
+            <Button
+                disabled
+                focusableWhenDisabled
+                title="Pronto"
+                aria-label={`${texto} (pronto)`}
+                className={cn(item, 'cursor-default opacity-100 hover:bg-transparent')}
+            >
+                {kubai && <IconoKubai icono={kubai} />}
+                <span className="truncate opacity-60">{texto}</span>
+                <span className="text-muted-foreground ml-auto text-[11px]">Pronto</span>
+            </Button>
+        </span>
     );
 }
 
-function Grupo({ texto, icono, nombre, children }: { texto: string; icono?: IconSvgElement; nombre?: string; children: ReactNode }) {
+function Grupo({ texto, kubai, nombre, children }: { texto: string; kubai?: NombreKubai; nombre?: string; children: ReactNode }) {
     return (
         <Collapsible defaultOpen>
-            <CollapsibleTrigger aria-label={nombre} className={cn(item, 'group')}>
-                {icono && <Icono icono={icono} />}
+            <CollapsibleTrigger aria-label={nombre} data-kubai-trigger={kubai ? '' : undefined} className={cn(item, 'group')}>
+                {kubai && <IconoKubai icono={kubai} />}
                 <span className="truncate">{texto}</span>
                 <HugeiconsIcon
                     icon={ArrowDown01Icon}
@@ -314,7 +318,7 @@ export function BarraLateral({ onAtajos }: { onAtajos: () => void }) {
             <div className="-mx-2 flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2">
                 <ItemNav destino={d.inicio} activo={lugar === 'inicio'} />
                 <ItemNav destino={d.mias} activo={lugar === 'mias'} />
-                <Grupo texto="Conversaciones" icono={BubbleChatIcon} nombre="Grupo Conversaciones">
+                <Grupo texto="Conversaciones" kubai="message" nombre="Grupo Conversaciones">
                     <ItemNav destino={d.todas} texto="Todas" icono={false} nombre="Todas las conversaciones" activo={lugar === 'todas'} />
                     <ItemNav destino={d['menciones']} texto="Menciones" icono={false} activo={lugar === 'menciones'} />
                     <ItemNav destino={d['sin-atender']} texto="Sin atender" icono={false} activo={lugar === 'sin-atender'} />
@@ -323,7 +327,7 @@ export function BarraLateral({ onAtajos }: { onAtajos: () => void }) {
                         <ItemNav destino={d.web} texto="Web" nombre="Canal Web" activo={lugar === 'web'} />
                     </Grupo>
                 </Grupo>
-                <ItemPronto texto="Agente" icono={RoboticIcon} />
+                <ItemPronto texto="Agente" kubai="bot" />
                 {auth.puede?.gestionarEquipo && <ItemNav destino={d.conocimiento} activo={lugar === 'conocimiento'} />}
                 <ItemNav destino={d.contactos} activo={lugar === 'contactos'} />
                 <ItemNav destino={d.ventas} activo={lugar === 'ventas'} />

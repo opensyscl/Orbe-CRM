@@ -1,9 +1,8 @@
 import { EsqueletoQueLlena } from '@/components/esqueleto-que-llena';
-import { Insignia, tonoDeTexto } from '@/components/insignia';
 import { Subrayado } from '@/components/subrayado';
 import { ZonaScroll } from '@/components/zona-scroll';
 import { ArrowDown01Icon, Cancel01Icon, FilterHorizontalIcon, SortingDownIcon, Tick02Icon } from '@/lib/iconos';
-import { LLEGA, NUMERO, REACOMODA } from '@/lib/movimiento';
+import { LLEGA, NUMERO } from '@/lib/movimiento';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { type BandejaProps, type ConversacionResumen, type Estado, type Pestana } from '@/types/bandeja';
@@ -32,11 +31,24 @@ function Marca({ activo }: { activo: boolean }) {
     return <HugeiconsIcon icon={Tick02Icon} size={14} className={cn('ml-auto size-3.5', !activo && 'invisible')} aria-hidden />;
 }
 
-function Fila({ c, activa, href, nombre }: { c: ConversacionResumen; activa: boolean; href: string; nombre: string }) {
+/** Lleva más de un día esperando respuesta: lo último lo escribió el cliente y sigue abierta. */
+function esperaRespuesta(c: ConversacionResumen) {
+    return (
+        c.estado === 'abierta' &&
+        c.ultimoMensaje?.autor === 'contacto' &&
+        !!c.ultimoMensajeAt &&
+        Date.now() - new Date(c.ultimoMensajeAt).getTime() > 86400000
+    );
+}
+
+function Fila({ c, activa, href, nombre, yo }: { c: ConversacionResumen; activa: boolean; href: string; nombre: string; yo: number }) {
     const canal = CANALES[c.canal];
     const ultimo = c.ultimoMensaje;
-    // La que está abierta ya se leyó: el contador se va al tiro, sin esperar la respuesta del servidor.
+    // La que está abierta ya se leyó: se marca al tiro, sin esperar la respuesta del servidor.
     const noLeidos = activa ? 0 : c.noLeidos;
+    const espera = esperaRespuesta(c);
+    // Lo asignado a uno mismo no se repite en cada fila; sí quién la tiene si es otra persona o nadie.
+    const meta = [c.agente ? (c.agente.id === yo ? null : c.agente.nombre) : 'Sin asignar', c.etiquetas.join(', ')].filter(Boolean).join(' · ');
 
     return (
         <Button
@@ -44,56 +56,45 @@ function Fila({ c, activa, href, nombre }: { c: ConversacionResumen; activa: boo
             aria-label={nombre}
             aria-current={activa ? 'page' : undefined}
             className={cn(
-                'border-border hover:bg-accent/60 relative flex w-full gap-3 border-b px-4 py-3 text-left no-underline transition-colors',
-                activa && 'bg-accent hover:bg-accent',
+                'relative grid w-full grid-cols-[36px_1fr] gap-3 rounded-xl py-3 pr-3 pl-4 text-left no-underline transition-colors duration-150',
+                // Línea fina entre filas, desde el texto (no bajo el avatar).
+                'after:bg-border after:absolute after:right-3 after:bottom-0 after:left-[64px] after:h-px',
+                activa ? 'bg-success/8 hover:bg-success/8 after:hidden' : 'hover:bg-muted/60 hover:after:hidden',
             )}
         >
-            {activa && (
-                <motion.span layoutId="bandeja-activa" transition={REACOMODA} aria-hidden className="bg-primary absolute inset-y-0 left-0 w-0.5" />
-            )}
-            <Avatar nombre={c.contacto.nombre} semilla={c.contacto.id} className="mt-0.5 self-start" />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-muted-foreground flex items-center gap-2 text-xs">
-                    <span className="flex min-w-0 items-center gap-1">
-                        <HugeiconsIcon icon={canal.icono} size={12} className="size-3 shrink-0" aria-hidden />
-                        <span className="truncate">{canal.nombre}</span>
-                    </span>
+            {noLeidos > 0 && <span aria-hidden className="bg-success absolute top-[26px] left-1.5 size-1.5 rounded-full" />}
+            <Avatar nombre={c.contacto.nombre} semilla={c.contacto.id} className="ring-foreground/5 size-9 self-start ring-1" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex items-center gap-1.5">
+                    <span className={cn('min-w-0 truncate text-sm', noLeidos > 0 ? 'font-extrabold' : 'font-semibold')}>{c.contacto.nombre}</span>
+                    <HugeiconsIcon icon={canal.icono} size={12} className="text-muted-foreground/70 size-3 shrink-0" aria-label={canal.nombre} />
                     {/* Al pasar por encima, ahí va el botón «…» del menú de la fila. */}
-                    <span className="ml-auto max-w-[45%] truncate group-hover/fila:invisible group-has-[[aria-expanded=true]]/fila:invisible">
-                        {c.agente ? c.agente.nombre : 'Sin asignar'}
-                    </span>
-                </span>
-                <span className="flex items-baseline gap-2">
-                    <span className={cn('min-w-0 flex-1 truncate text-sm', noLeidos > 0 ? 'font-semibold' : 'font-medium')}>{c.contacto.nombre}</span>
-                    <time dateTime={c.ultimoMensajeAt ?? undefined} className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                    <time
+                        dateTime={c.ultimoMensajeAt ?? undefined}
+                        title={espera ? 'Esperando respuesta' : undefined}
+                        className={cn(
+                            'ml-auto shrink-0 text-xs tabular-nums group-hover/fila:invisible group-has-[[aria-expanded=true]]/fila:invisible',
+                            espera ? 'text-foreground/70 font-semibold' : 'text-muted-foreground',
+                        )}
+                    >
                         {haceCuanto(c.ultimoMensajeAt)}
                     </time>
                 </span>
-                <span className="flex items-center gap-2">
-                    <span className={cn('min-w-0 flex-1 truncate text-[13px]', noLeidos > 0 ? 'text-foreground' : 'text-muted-foreground')}>
-                        {ultimo ? { contacto: '', agente: 'Equipo: ', bot: 'Bot: ' }[ultimo.autor] + ultimo.cuerpo : 'Sin mensajes'}
-                    </span>
-                    {noLeidos > 0 && (
-                        <span className="bg-primary text-primary-foreground grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-1 text-[11px] font-semibold tabular-nums">
-                            {noLeidos > 99 ? '99+' : noLeidos}
-                            <span className="sr-only"> sin leer</span>
-                        </span>
+                <span className={cn('truncate text-[13.5px] leading-snug', noLeidos > 0 ? 'text-foreground/85' : 'text-muted-foreground')}>
+                    {ultimo ? (
+                        <>
+                            {ultimo.autor !== 'contacto' && (
+                                <span className="text-muted-foreground/80">{ultimo.autor === 'bot' ? 'IA' : 'Equipo'}: </span>
+                            )}
+                            {ultimo.cuerpo}
+                        </>
+                    ) : (
+                        'Sin mensajes'
                     )}
                 </span>
-                {c.etiquetas.length > 0 && (
-                    <span className="mt-1 flex flex-wrap gap-1">
-                        {c.etiquetas.slice(0, 3).map((e) => (
-                            <Insignia key={e} tono={tonoDeTexto(e)}>
-                                {e}
-                            </Insignia>
-                        ))}
-                        {c.etiquetas.length > 3 && (
-                            <span className="text-muted-foreground px-1 py-px text-[11px] font-medium" title={c.etiquetas.slice(3).join(', ')}>
-                                +{c.etiquetas.length - 3}
-                            </span>
-                        )}
-                    </span>
-                )}
+                {noLeidos > 0 && <span className="sr-only">{noLeidos > 99 ? '99+' : noLeidos} sin leer</span>}
+                {espera && <span className="sr-only">Esperando respuesta</span>}
+                {meta && <span className="text-muted-foreground/80 truncate text-xs">{meta}</span>}
             </span>
         </Button>
     );
@@ -103,8 +104,8 @@ function Fila({ c, activa, href, nombre }: { c: ConversacionResumen; activa: boo
 function FilaFantasma() {
     const bloque = 'bg-(--skullet-base) motion-safe:animate-pulse rounded';
     return (
-        <div aria-hidden className="border-border flex gap-3 border-b px-4 py-3">
-            <span className={cn(bloque, 'mt-0.5 size-8 shrink-0 rounded-full')} />
+        <div aria-hidden className="flex gap-3 py-3 pr-3 pl-4">
+            <span className={cn(bloque, 'size-9 shrink-0 rounded-full')} />
             <span className="flex flex-1 flex-col gap-2 py-0.5">
                 <span className="flex justify-between">
                     <span className={cn(bloque, 'h-2.5 w-20')} />
@@ -181,6 +182,9 @@ function FilasVirtuales({
         getScrollElement: () => zona.current,
         estimateSize: () => 86,
         overscan: 8,
+        // Aire arriba y abajo, como el px-1.5 de los lados, así la primera fila no toca las pestañas.
+        paddingStart: 6,
+        paddingEnd: 6,
         getItemKey: (i) => lista[i]?.id ?? `fantasma-${i}`,
     });
     const filas = virtual.getVirtualItems();
@@ -213,7 +217,7 @@ function FilasVirtuales({
                             key={f.key}
                             data-index={f.index}
                             ref={virtual.measureElement}
-                            className="absolute inset-x-0 top-0"
+                            className="absolute inset-x-0 top-0 px-1.5"
                             style={{ transform: `translateY(${f.start}px)` }}
                         >
                             {c ? (
@@ -227,6 +231,7 @@ function FilasVirtuales({
                                     >
                                         <Fila
                                             c={c}
+                                            yo={auth.user.id}
                                             activa={c.id === abierta}
                                             href={conQuery(`/conversaciones/${c.id}`, query)}
                                             nombre={nombreDe(c)}
@@ -283,39 +288,43 @@ export function ListaConversaciones({
     return (
         <section aria-label="Lista de conversaciones" className={cn('flex min-h-0 flex-col', className)}>
             <header className="flex h-14 shrink-0 items-center gap-2 px-4">
-                <h1 className="text-base font-semibold">{filtros.vista ? VISTAS[filtros.vista] : 'Conversaciones'}</h1>
+                {/* El estado se lee como parte del título («Conversaciones abiertas») y se cambia ahí mismo. */}
+                <h1 className="flex min-w-0 items-baseline gap-1.5 text-base font-bold tracking-[-0.01em]">
+                    <span className="truncate">{filtros.vista ? VISTAS[filtros.vista] : 'Conversaciones'}</span>
+                    <Menu onAction={(v) => ir({ estado: v as Estado })}>
+                        <MenuTrigger
+                            aria-label={`Estado: ${ESTADOS[filtros.estado].plural}`}
+                            className="text-success hover:bg-success/10 -mr-1 h-auto! w-auto! shrink-0 gap-0.5! rounded-md border-0 bg-transparent px-1! py-0.5! text-base font-semibold lowercase shadow-none!"
+                        >
+                            {ESTADOS[filtros.estado].plural}
+                            <HugeiconsIcon icon={ArrowDown01Icon} size={14} className="size-3.5" aria-hidden />
+                        </MenuTrigger>
+                        <MenuContent align="start">
+                            <p className="text-muted-foreground px-2 pt-1.5 pb-1 text-[11px] font-bold uppercase">Mostrar</p>
+                            {(Object.keys(ESTADOS) as Estado[]).map((e) => (
+                                <MenuItem key={e} value={e} label={ESTADOS[e].plural}>
+                                    {ESTADOS[e].plural}
+                                    <Marca activo={filtros.estado === e} />
+                                </MenuItem>
+                            ))}
+                        </MenuContent>
+                    </Menu>
+                </h1>
                 {filtros.vista && (
                     <Button
                         aria-label={`Quitar el filtro ${VISTAS[filtros.vista]}`}
                         onClick={() => ir({ vista: null })}
-                        className="text-muted-foreground hover:bg-accent size-6! rounded-full! border-0 bg-transparent! p-0!"
+                        className="text-muted-foreground hover:bg-accent size-6! shrink-0 rounded-full! border-0 bg-transparent! p-0!"
                     >
                         <HugeiconsIcon icon={Cancel01Icon} size={12} className="size-3" aria-hidden />
                     </Button>
                 )}
-                <Menu onAction={(v) => ir({ estado: v as Estado })}>
-                    <MenuTrigger
-                        aria-label={`Estado: ${ESTADOS[filtros.estado].plural}`}
-                        className="bg-muted text-muted-foreground hover:bg-accent h-6! w-auto! gap-1! rounded-full border-0 px-2! text-xs font-medium"
-                    >
-                        {ESTADOS[filtros.estado].plural}
-                        <HugeiconsIcon icon={ArrowDown01Icon} size={12} className="size-3" aria-hidden />
-                    </MenuTrigger>
-                    <MenuContent align="start">
-                        {(Object.keys(ESTADOS) as Estado[]).map((e) => (
-                            <MenuItem key={e} value={e} label={ESTADOS[e].plural}>
-                                {ESTADOS[e].plural}
-                                <Marca activo={filtros.estado === e} />
-                            </MenuItem>
-                        ))}
-                    </MenuContent>
-                </Menu>
                 <div className="ml-auto flex items-center gap-0.5">
                     <Menu onAction={(v) => ir({ canal: v === 'todos' ? null : (v as 'whatsapp' | 'web') })}>
                         <MenuTrigger
                             aria-label="Filtrar por canal"
                             title="Filtrar por canal"
-                            className={cn(botonIcono, filtros.canal && 'text-primary')}
+                            className={cn(botonIcono, filtros.canal && 'text-success bg-success/10')}
                         >
                             <HugeiconsIcon icon={FilterHorizontalIcon} size={16} className="size-4" aria-hidden />
                         </MenuTrigger>
@@ -369,15 +378,10 @@ export function ListaConversaciones({
                         <TabsTab
                             key={p.valor}
                             value={p.valor}
-                            className="text-muted-foreground hover:text-foreground aria-selected:text-foreground flex h-10! items-center gap-1.5 rounded-none! border-0! bg-transparent! px-0! text-sm font-medium shadow-none!"
+                            className="text-muted-foreground hover:text-foreground aria-selected:text-foreground flex h-10! items-center gap-1.5 rounded-none! border-0! bg-transparent! px-0! text-sm font-semibold shadow-none!"
                         >
                             {p.texto}
-                            <span
-                                className={cn(
-                                    'rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors duration-150',
-                                    pestana === p.valor ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary',
-                                )}
-                            >
+                            <span className="text-muted-foreground text-[13px] font-semibold tabular-nums">
                                 <NumberFlow value={conteos[p.conteo]} {...NUMERO} />
                             </span>
                         </TabsTab>

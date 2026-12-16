@@ -41,7 +41,29 @@
     background: color-mix(in oklab, var(--success) 10%, var(--background));
 }
 
+/* Píxeles del hero que se encienden y apagan despacio, cada uno a su ritmo. */
+@keyframes lp-destello {
+    50% {
+        opacity: var(--brillo);
+    }
+}
+
+.lp-destello {
+    opacity: 0;
+    animation-name: lp-destello;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+[data-quieto] .lp-destello {
+    animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .lp-destello {
+        animation: none;
+    }
+
     .lp-avance {
         animation-duration: 1ms !important;
         animation-play-state: paused !important;

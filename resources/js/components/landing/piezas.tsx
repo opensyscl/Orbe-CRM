@@ -1,7 +1,7 @@
 import { ArrowUpRight01Icon } from '@/lib/iconos';
 import { cn } from '@/lib/utils';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 /** El nombre del producto, en un solo lugar mientras se define. */
 export const MARCA = 'nuevo-crm';
@@ -91,6 +91,7 @@ export function Pixeles({
     hacia = 'abajo',
     semilla = 7,
     recortar = false,
+    animar = false,
     className,
 }: {
     columnas: number;
@@ -99,30 +100,59 @@ export function Pixeles({
     semilla?: number;
     /** Cuadros siempre cuadrados: recorta lo que sobra en vez de estirar. */
     recortar?: boolean;
+    /** Unos pocos cuadros titilan despacio, a destiempo (sólo si el sistema no pide menos movimiento). */
+    animar?: boolean;
     className?: string;
 }) {
     const cuadros = useMemo(() => {
         const r = azar(semilla);
         const lista: { x: number; y: number; o: number }[] = [];
+        const vivos: { x: number; y: number; o: number; brillo: number; dura: number; desfase: number }[] = [];
         for (let y = 0; y < filas; y++) {
             for (let x = 0; x < columnas; x++) {
                 const t = { abajo: y / filas, arriba: 1 - y / filas, derecha: x / columnas, izquierda: 1 - x / columnas }[hacia];
                 const p = r();
                 if (p < t * 0.9) lista.push({ x, y, o: 0.12 + r() * 0.72 * t });
+                // Aparte, y sólo si se anima: así el azar de los cuadros quietos no cambia.
+                else if (animar && p > 0.985 && t > 0.15) vivos.push({ x, y, o: 0, brillo: 0.25 + 0.6 * t, dura: 3 + r() * 4, desfase: -r() * 7 });
             }
         }
-        return lista;
-    }, [columnas, filas, hacia, semilla]);
+        return { lista, vivos };
+    }, [columnas, filas, hacia, semilla, animar]);
+
+    // Los que titilan se pausan cuando el fondo sale de la pantalla.
+    const lienzo = useRef<SVGSVGElement>(null);
+    const [visible, setVisible] = useState(true);
+    useEffect(() => {
+        if (!animar || !lienzo.current) return;
+        const ojo = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
+        ojo.observe(lienzo.current);
+        return () => ojo.disconnect();
+    }, [animar]);
 
     return (
         <svg
+            ref={lienzo}
             aria-hidden
             viewBox={`0 0 ${columnas * 10} ${filas * 10}`}
             preserveAspectRatio={recortar ? 'xMidYMax slice' : 'none'}
+            data-quieto={visible ? undefined : ''}
             className={cn('text-primary pointer-events-none block', className)}
         >
-            {cuadros.map((c) => (
+            {cuadros.lista.map((c) => (
                 <rect key={`${c.x}-${c.y}`} x={c.x * 10 + 1} y={c.y * 10 + 1} width={8} height={8} fill="currentColor" opacity={c.o} />
+            ))}
+            {cuadros.vivos.map((c) => (
+                <rect
+                    key={`v${c.x}-${c.y}`}
+                    x={c.x * 10 + 1}
+                    y={c.y * 10 + 1}
+                    width={8}
+                    height={8}
+                    fill="currentColor"
+                    className="lp-destello"
+                    style={{ '--brillo': c.brillo, animationDuration: `${c.dura}s`, animationDelay: `${c.desfase}s` } as CSSProperties}
+                />
             ))}
         </svg>
     );

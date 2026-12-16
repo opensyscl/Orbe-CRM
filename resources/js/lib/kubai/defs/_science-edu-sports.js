@@ -1,0 +1,7 @@
+import{f as l,OL as s,rp as g}from"../kit.js";function p(t,o,r=15.5,e=12.5,i=0){const $=[];for(let n=0;n<t;n++){const a=(i+n*360/t)*Math.PI/180;$.push([r+o*Math.sin(a),e-o*Math.cos(a)])}return $}const f=t=>t.slice().reverse(),h=t=>"M"+t.map(o=>l(o[0])+" "+l(o[1])).join("L")+"Z",c=(t,o,r)=>`
+  <g filter="${t.sh}"><g filter="${t.hi}"><g data-n="o"><path d="${o}" fill="${t.loS}"/></g></g></g>
+  <g data-n="oO"><path d="${o}" ${s}/></g>
+  <g filter="${t.hi}"><g data-n="i"><path d="${r}" fill="${t.upS}"/></g></g>
+  <g data-n="iO"><path d="${r}" ${s}/></g>`,k=(t,o,r,e,i,$)=>g(p(t,o,r,e,i),$),u=(t,o,r,e,i="")=>`<g filter="${t.sh}">
+  <path${i?` data-n="${i}E"`:""} d="${o}" fill="none" stroke-width="${l(r+2)}" stroke-linecap="round" stroke-linejoin="round" data-t="stroke:#5393FF"/>
+  <g filter="${t.hi}"><path${i?` data-n="${i}"`:""} d="${o}" fill="none" stroke="${e}" stroke-width="${l(r)}" stroke-linecap="round" stroke-linejoin="round"/></g></g>`,x=(t,o,r,e,{sh:i=!0,hi:$=!0,extra:n=""}={})=>{let a=`<g data-n="${o}"><path d="${r}" fill="${e}"/></g>`;return $&&(a=`<g filter="${t.hi}">${a}</g>`),i&&(a=`<g filter="${t.sh}">${a}</g>`),`${a}<g data-n="${o}O"><path d="${r}" ${s}/>${n}</g>`},O=(t,o,r)=>o.forEach(e=>{t[e]&&t[e].setAttribute("transform",r),t[e+"O"]&&t[e+"O"].setAttribute("transform",r)});export{u as band,f as ccw,h as closed,x as layer,O as moveAll,k as polygon,p as regular,c as turning};

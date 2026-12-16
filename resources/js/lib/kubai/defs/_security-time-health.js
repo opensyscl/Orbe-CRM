@@ -1,0 +1,1 @@
+import{f as $,clamp01 as p}from"../kit.js";const c=(t,s,o)=>`M${$(t-o)} ${$(s)}A${$(o)} ${$(o)} 0 1 1 ${$(t+o)} ${$(s)}A${$(o)} ${$(o)} 0 1 1 ${$(t-o)} ${$(s)}Z`,n=(t,s,o)=>p((t-s)/(o-s)),h=t=>t<.25?1-t/.25:(t-.25)/.75,M=t=>$(10*(1-p(t))),f=(t,s,o,e)=>[t+o*Math.sin(e*Math.PI/180),s-o*Math.cos(e*Math.PI/180)];export{c as cwCirc,M as dashOff,f as polar,h as retrace,n as stage};

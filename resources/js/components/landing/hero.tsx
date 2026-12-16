@@ -32,7 +32,15 @@ export function Hero({ registro, conectado }: { registro: boolean; conectado: bo
     return (
         <section className="relative isolate">
             {/* Fondo de píxeles: denso abajo, se disuelve hacia el texto. */}
-            <Pixeles columnas={150} filas={110} hacia="abajo" semilla={11} recortar className="text-success absolute inset-0 -z-10 h-full w-full" />
+            <Pixeles
+                columnas={150}
+                filas={110}
+                hacia="abajo"
+                semilla={11}
+                recortar
+                animar
+                className="text-success absolute inset-0 -z-10 h-full w-full"
+            />
             <div aria-hidden className="from-background via-background/85 absolute inset-x-0 top-0 -z-10 h-[48%] bg-gradient-to-b to-transparent" />
 
             <Marco className="border-transparent px-6 pt-16 md:px-10 md:pt-24">
