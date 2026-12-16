@@ -1,7 +1,9 @@
+import { AdjuntosDelMensaje } from '@/components/bandeja/adjuntos';
 import { HanamiZona } from '@/components/hanami-zona';
 import { Cancel01Icon, Message01Icon, RoboticIcon, SentIcon } from '@/lib/iconos';
 import { mensajeEnviado, mensajeRecibido } from '@/lib/sonidos';
 import { cn } from '@/lib/utils';
+import { type Adjunto } from '@/types/bandeja';
 import { Button } from '@hanami/ui/button';
 import { Input } from '@hanami/ui/input';
 import { Textarea } from '@hanami/ui/textarea';
@@ -11,7 +13,7 @@ import { LoaderCircle } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Igual que WidgetMensaje::paraElVisitante().
-type MensajeWidget = { id: number; autor: 'contacto' | 'agente' | 'bot'; cuerpo: string; at: string; nombre: string | null };
+type MensajeWidget = { id: number; autor: 'contacto' | 'agente' | 'bot'; cuerpo: string; adjuntos?: Adjunto[]; at: string; nombre: string | null };
 
 const CLAVE = 'nuevo-crm:widget-token';
 const BIENVENIDA = '¡Hola! ¿En qué te podemos ayudar? Te respondemos en minutos.';
@@ -47,14 +49,21 @@ function Burbuja({ m }: { m: MensajeWidget }) {
                     {m.autor === 'bot' ? 'Asistente' : (m.nombre ?? 'Equipo')}
                 </span>
             )}
-            <p
-                className={cn(
-                    'rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap',
-                    mio ? 'bg-primary text-primary-foreground rounded-br-md' : 'bg-muted rounded-bl-md',
-                )}
-            >
-                {m.cuerpo}
-            </p>
+            {!!m.adjuntos?.length && (
+                <div className="bg-muted rounded-2xl rounded-bl-md p-1.5">
+                    <AdjuntosDelMensaje adjuntos={m.adjuntos} />
+                </div>
+            )}
+            {m.cuerpo !== '' && (
+                <p
+                    className={cn(
+                        'rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap',
+                        mio ? 'bg-primary text-primary-foreground rounded-br-md' : 'bg-muted rounded-bl-md',
+                    )}
+                >
+                    {m.cuerpo}
+                </p>
+            )}
             <time dateTime={m.at} className="text-muted-foreground px-1 text-[10px]">
                 {hora(m.at)}
             </time>
@@ -64,7 +73,7 @@ function Burbuja({ m }: { m: MensajeWidget }) {
 
 /** La burbuja de chat para la web del cliente: abre un panel, y lo que escribe entra a la bandeja como canal Web. */
 export function ChatWidget({
-    empresa = 'nuevo-crm',
+    empresa = 'Orbe CRM',
     clave = null,
     alCambiar,
 }: {

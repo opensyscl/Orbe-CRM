@@ -9,6 +9,7 @@ use App\Models\Conversacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class ProbadorTest extends TestCase
@@ -96,5 +97,14 @@ class ProbadorTest extends TestCase
         config(['app.probador' => false]);
         $this->actingAs($this->yo)->getJson('/probador/estado')->assertNotFound();
         $this->get('/settings/profile')->assertInertia(fn ($p) => $p->where('probador', false));
+    }
+
+    public function test_se_abre_solo_en_su_pagina_y_no_en_produccion()
+    {
+        $this->actingAs($this->yo)->get('/probador')->assertOk()
+            ->assertInertia(fn (AssertableInertia $p) => $p->component('probador'));
+
+        config(['app.probador' => false]);
+        $this->get('/probador')->assertNotFound();
     }
 }

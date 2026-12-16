@@ -1,0 +1,15 @@
+import home from './packages/core/src/icons/home.js';
+import inbox from './packages/core/src/icons/inbox.js';
+import message from './packages/core/src/icons/message-circle.js';
+import phone from './packages/core/src/icons/phone.js';
+import globe from './packages/core/src/icons/globe.js';
+import bot from './packages/core/src/icons/bot.js';
+import book from './packages/core/src/icons/book-open.js';
+import contacts from './packages/core/src/icons/contact-book.js';
+import sales from './packages/core/src/icons/chart-line.js';
+import calendar from './packages/core/src/icons/calendar.js';
+import reports from './packages/core/src/icons/chart-bar.js';
+import settings from './packages/core/src/icons/settings.js';
+import sliders from './packages/core/src/icons/sliders.js';
+import download from './packages/core/src/icons/download.js';
+export const icons = [[sliders,'Filtros'],[download,'Descarga'],[home,'Inicio'],[inbox,'Mi bandeja'],[message,'Conversaciones'],[phone,'WhatsApp · teléfono'],[globe,'Web'],[bot,'Agente'],[book,'Conocimiento'],[contacts,'Contactos'],[sales,'Ventas'],[calendar,'Agenda'],[reports,'Informes'],[settings,'Ajustes']];

@@ -1,5 +1,6 @@
 import { Insignia, type Tono } from '@/components/insignia';
 import { Cifra, fecha, Paginacion, pesos, Tarjeta, Vacio, type Paginado } from '@/components/superadmin/piezas';
+import { ZonaScroll } from '@/components/zona-scroll';
 import SuperAdminLayout from '@/layouts/superadmin-layout';
 import { Select } from '@hanami/ui';
 import { Link, router } from '@inertiajs/react';
@@ -84,7 +85,7 @@ export default function Cobros({ pagos, totales, filtros, meses }: Props) {
                             : 'Todavía no hay cobros. Aparecen aquí cuando Mercado Pago avisa al webhook.'}
                     </Vacio>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <ZonaScroll horizontal etiqueta="Tabla de cobros" className="flex-none">
                         <table className="w-full text-left">
                             <thead className="text-muted-foreground text-xs">
                                 <tr className="border-border border-b">
@@ -125,7 +126,7 @@ export default function Cobros({ pagos, totales, filtros, meses }: Props) {
                                 })}
                             </tbody>
                         </table>
-                    </div>
+                    </ZonaScroll>
                 )}
                 <Paginacion pagina={pagos} />
             </Tarjeta>

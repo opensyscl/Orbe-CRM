@@ -4,20 +4,28 @@ import { useState, type KeyboardEvent } from 'react';
 
 /**
  * Escribir «/» al comienzo abre las respuestas rápidas; con las flechas se elige y con Enter o Tab
- * se inserta, cambiando `{nombre}` por el nombre de pila del contacto. Escape la cierra.
+ * se inserta, cambiando `{nombre}` por el nombre de pila del contacto. Escape la cierra. El rayo del compositor
+ * (`alternar`) las abre aunque ya haya texto: la elegida se agrega al final.
  */
 export function useRespuestasRapidas(texto: string, contacto: string, insertar: (texto: string) => void) {
     const respuestas = usePage<BandejaProps>().props.respuestasRapidas ?? [];
     const [activa, setActiva] = useState(0);
     const [cerradaCon, setCerradaCon] = useState<string | null>(null);
+    const [forzada, setForzada] = useState(false);
 
     const consulta = texto.match(/^\/([\p{L}\d-]*)$/u)?.[1]?.toLowerCase();
-    const opciones = consulta === undefined || cerradaCon === texto ? [] : respuestas.filter((r) => r.atajo.includes(consulta)).slice(0, 6);
+    const opciones = forzada
+        ? respuestas.slice(0, 6)
+        : consulta === undefined || cerradaCon === texto
+          ? []
+          : respuestas.filter((r) => r.atajo.includes(consulta)).slice(0, 6);
     const indice = Math.min(activa, Math.max(opciones.length - 1, 0));
 
     const elegir = (r: RespuestaRapida) => {
-        insertar(r.texto.replaceAll('{nombre}', contacto.split(' ')[0] ?? contacto));
+        const lleno = r.texto.replaceAll('{nombre}', contacto.split(' ')[0] ?? contacto);
+        insertar(forzada && texto.trim() !== '' ? `${texto.trimEnd()} ${lleno}` : lleno);
         setActiva(0);
+        setForzada(false);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -32,10 +40,22 @@ export function useRespuestasRapidas(texto: string, contacto: string, insertar: 
         } else if (e.key === 'Escape') {
             e.preventDefault();
             setCerradaCon(texto);
+            setForzada(false);
         }
     };
 
-    return { opciones, indice, elegir, onKeyDown, abierta: opciones.length > 0 };
+    /** El rayo: sin texto escribe «/» (y se puede seguir filtrando); con texto, muestra todas; si ya están, las cierra. */
+    const alternar = () => {
+        if (opciones.length > 0) {
+            setForzada(false);
+            setCerradaCon(texto);
+        } else if (texto === '') {
+            setCerradaCon(null);
+            insertar('/');
+        } else setForzada(true);
+    };
+
+    return { opciones, indice, elegir, onKeyDown, alternar, abierta: opciones.length > 0 };
 }
 
 export function MenuRespuestas({ opciones, indice, elegir }: { opciones: RespuestaRapida[]; indice: number; elegir: (r: RespuestaRapida) => void }) {

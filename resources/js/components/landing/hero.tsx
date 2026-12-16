@@ -5,6 +5,7 @@ import { Link } from '@inertiajs/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { Marco, Pixeles, Sello } from './piezas';
+import { PruebaGratis } from './prueba-gratis';
 
 const PESTANAS = [
     {
@@ -66,12 +67,9 @@ export function Hero({ registro, conectado }: { registro: boolean; conectado: bo
                     ) : (
                         <>
                             {registro && (
-                                <Link
-                                    href="/register"
-                                    className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl px-6 py-3.5 text-base font-bold transition-colors"
-                                >
+                                <PruebaGratis className="bg-primary text-primary-foreground hover:bg-primary/90 h-auto rounded-xl border-0 px-6 py-3.5 text-base font-bold transition-colors">
                                     Crear mi cuenta
-                                </Link>
+                                </PruebaGratis>
                             )}
                             <Link
                                 href="/login"

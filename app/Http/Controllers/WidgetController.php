@@ -7,6 +7,7 @@ use App\Enums\Canal;
 use App\Enums\EstadoConversacion;
 use App\Events\BandejaCambio;
 use App\Events\WidgetMensaje;
+use App\Jobs\ContestarConAgente;
 use App\Models\Contacto;
 use App\Models\Conversacion;
 use App\Models\Empresa;
@@ -115,6 +116,7 @@ class WidgetController extends Controller
         });
 
         BandejaCambio::dispatch($conversacion->id, 'mensaje');
+        ContestarConAgente::siCorresponde($conversacion, $mensaje);
 
         return response()->json([
             'token' => $conversacion->widget_token,

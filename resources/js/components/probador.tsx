@@ -1,15 +1,18 @@
+import { AvisoSinRespuesta, type SinRespuesta } from '@/components/aviso-sin-respuesta';
 import { Avatar } from '@/components/bandeja/avatar';
 import { CANALES } from '@/components/bandeja/util';
 import { HanamiZona } from '@/components/hanami-zona';
+import { ABRIR_PROBADOR } from '@/components/inicio/puesta-en-marcha';
+import { PasosDelAgente } from '@/components/pensando';
 import { ZonaScroll } from '@/components/zona-scroll';
-import { Add01Icon, ArrowDown01Icon, BubbleChatIcon, Cancel01Icon, InboxIcon, SentIcon } from '@/lib/iconos';
+import { useCanalDeEmpresa } from '@/hooks/use-canal-de-empresa';
+import { Add01Icon, ArrowDown01Icon, ArrowUpRight01Icon, BubbleChatIcon, Cancel01Icon, InboxIcon, SentIcon } from '@/lib/iconos';
 import { ENTRA, REACOMODA, SE_VA } from '@/lib/movimiento';
 import { cn } from '@/lib/utils';
 import { type Canal } from '@/types/bandeja';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@hanami/ui/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Link } from '@inertiajs/react';
-import { useCanalDeEmpresa } from '@/hooks/use-canal-de-empresa';
+import { Link, usePage } from '@inertiajs/react';
 import { useEcho } from '@laravel/echo-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
@@ -34,6 +37,10 @@ interface Estado {
         estado: string;
         contacto: { id: number; nombre: string };
         agente: string | null;
+        /** El bot está armando la respuesta. */
+        piensa: boolean;
+        /** Por qué nadie le va a contestar, para avisarle a quien prueba. */
+        sinRespuesta: SinRespuesta | null;
         mensajes: Mensaje[];
     } | null;
 }
@@ -49,7 +56,7 @@ interface Pestana {
 
 const CLAVE = 'nuevo-crm:probador';
 const TOPE = 6;
-const NOMBRE_CANAL = (c: Canal) => `${CANALES[c].nombre} demo`;
+const NOMBRE_CANAL = (c: Canal) => (c === 'prueba' ? 'Prueba' : `${CANALES[c].nombre} demo`);
 const SUGERENCIAS_INICIO = ['Hola, quiero cotizar', 'Hola, ¿qué servicios tienen?'];
 const SUGERENCIAS = ['¿Cuánto cuesta?', 'Quiero hablar con alguien', 'Gracias, eso era todo'];
 
@@ -62,7 +69,7 @@ const MUESTRA: Mensaje[] = [
 ];
 
 const nuevoId = () => Math.random().toString(36).slice(2, 10);
-const pestanaNueva = (canal: Canal = 'whatsapp'): Pestana => ({ id: nuevoId(), canal, conversacion: null, contacto: null, persona: null });
+const pestanaNueva = (canal: Canal = 'prueba'): Pestana => ({ id: nuevoId(), canal, conversacion: null, contacto: null, persona: null });
 const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] ?? nombre;
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
@@ -77,7 +84,7 @@ function leer(): { abierto: boolean; pestanas: Pestana[]; activa: string } {
     try {
         const g = JSON.parse(localStorage.getItem(CLAVE) ?? '') as { abierto?: boolean; pestanas?: Pestana[]; activa?: string };
         const pestanas = (g.pestanas ?? [])
-            .filter((p) => p && typeof p.id === 'string' && (p.canal === 'whatsapp' || p.canal === 'web'))
+            .filter((p) => p && typeof p.id === 'string' && (p.canal === 'whatsapp' || p.canal === 'web' || p.canal === 'prueba'))
             .slice(0, TOPE);
         if (pestanas.length > 0) {
             return { abierto: !!g.abierto, pestanas, activa: pestanas.find((p) => p.id === g.activa)?.id ?? pestanas[0].id };
@@ -109,9 +116,10 @@ async function pedir(url: string, cuerpo?: Record<string, unknown>): Promise<Est
 const botonIcono =
     'text-muted-foreground hover:bg-muted! hover:text-foreground grid! size-8! shrink-0 cursor-pointer place-items-center rounded-lg! border-0! bg-transparent! p-0! shadow-none! disabled:cursor-not-allowed disabled:opacity-40';
 
-export function Probador() {
+/** Flotante abajo a la derecha o, con `solo`, ocupando su propia pestaña del navegador (`/probador`). */
+export function Probador({ solo = false }: { solo?: boolean }) {
     const [guardado] = useState(leer);
-    const [abierto, setAbierto] = useState(guardado.abierto);
+    const [abierto, setAbierto] = useState(solo || guardado.abierto);
     const [pestanas, setPestanas] = useState<Pestana[]>(guardado.pestanas);
     // Las respuestas que llegan tarde y el socket leen la lista sin esperar al render.
     const pestanasRef = useRef(guardado.pestanas);
@@ -130,13 +138,21 @@ export function Probador() {
     const [pendientes, setPendientes] = useState<Record<string, { clave: string; cuerpo: string; at: string }>>({});
     const alias = useRef(new Map<number, string>());
 
+    // «Probar ahora» en la puesta en marcha de Inicio abre la ventana.
+    useEffect(() => {
+        const abrir = () => setAbierto(true);
+        window.addEventListener(ABRIR_PROBADOR, abrir);
+        return () => window.removeEventListener(ABRIR_PROBADOR, abrir);
+    }, []);
+
     const pestana = pestanas.find((p) => p.id === activa) ?? pestanas[0];
     const estado = estados[pestana.id] ?? null;
     const lleno = pestanas.length >= TOPE;
 
     useEffect(() => {
-        localStorage.setItem(CLAVE, JSON.stringify({ abierto, pestanas, activa }));
-    }, [abierto, pestanas, activa]);
+        // La pestaña aparte comparte las conversaciones, pero no decide si la ventana flotante queda abierta.
+        localStorage.setItem(CLAVE, JSON.stringify({ abierto: solo ? guardado.abierto : abierto, pestanas, activa }));
+    }, [abierto, pestanas, activa, solo, guardado.abierto]);
 
     const recibir = useCallback(
         (id: string, pedido: { canal: Canal; conversacion: number | null }, e: Estado) => {
@@ -205,13 +221,14 @@ export function Probador() {
         [activa, abierto, recargar],
     );
 
-    // Por si el socket no llega: con una conversación a la vista, se pregunta cada 8 s.
+    // Por si el socket no llega: con una conversación a la vista, se pregunta cada 8 s (cada 2 s si el bot piensa).
     const conConversacion = abierto && !!pestana.conversacion;
+    const botPiensa = !!estados[activa]?.conversacion?.piensa;
     useEffect(() => {
         if (!conConversacion) return;
-        const t = window.setInterval(recargar, 8000);
+        const t = window.setInterval(recargar, botPiensa ? 2000 : 8000);
         return () => window.clearInterval(t);
-    }, [conConversacion, recargar]);
+    }, [conConversacion, botPiensa, recargar]);
 
     const elegir = (id: string) => {
         if (id === activa) return;
@@ -273,12 +290,17 @@ export function Probador() {
     const ventana = (
         <motion.section
             key="ventana"
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            initial={solo ? false : { opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0, transition: ENTRA }}
             exit={{ opacity: 0, scale: 0.97, y: 6, transition: SE_VA }}
             style={{ transformOrigin: 'bottom right' }}
             aria-label="Probador"
-            className="bg-card border-border fixed right-4 bottom-16 z-40 flex h-[min(620px,calc(100dvh-5rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border shadow-2xl"
+            className={cn(
+                'bg-card border-border flex flex-col overflow-hidden rounded-3xl border',
+                solo
+                    ? 'mx-auto h-[min(820px,calc(100dvh-2rem))] w-[min(460px,calc(100vw-2rem))]'
+                    : 'fixed right-4 bottom-16 z-40 h-[min(620px,calc(100dvh-5rem))] w-[min(380px,calc(100vw-2rem))] shadow-2xl',
+            )}
         >
             <header className="flex items-center gap-2.5 py-3 pr-2 pl-3.5">
                 <span className="relative shrink-0">
@@ -305,7 +327,7 @@ export function Probador() {
                                 <HugeiconsIcon icon={ArrowDown01Icon} size={12} className="size-3 shrink-0" aria-hidden />
                             </MenuTrigger>
                             <MenuContent align="start">
-                                {(['whatsapp', 'web'] as const).map((c) => (
+                                {(['prueba', 'whatsapp', 'web'] as const).map((c) => (
                                     <MenuItem
                                         key={c}
                                         value={c}
@@ -334,6 +356,7 @@ export function Probador() {
                 {pestana.conversacion && (
                     <Link
                         href={`/conversaciones/${pestana.conversacion}`}
+                        target={solo ? '_blank' : undefined}
                         aria-label="Ver en la bandeja"
                         title="Ver en la bandeja"
                         className={botonIcono}
@@ -341,9 +364,31 @@ export function Probador() {
                         <HugeiconsIcon icon={InboxIcon} size={16} className="size-4" aria-hidden />
                     </Link>
                 )}
-                <button type="button" onClick={() => setAbierto(false)} aria-label="Minimizar el probador" title="Minimizar" className={botonIcono}>
-                    <HugeiconsIcon icon={ArrowDown01Icon} size={16} className="size-4" aria-hidden />
-                </button>
+                {!solo && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            window.open('/probador', '_blank');
+                            setAbierto(false);
+                        }}
+                        aria-label="Abrir el probador en una pestaña aparte"
+                        title="Abrir en una pestaña aparte"
+                        className={botonIcono}
+                    >
+                        <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} className="size-4" aria-hidden />
+                    </button>
+                )}
+                {!solo && (
+                    <button
+                        type="button"
+                        onClick={() => setAbierto(false)}
+                        aria-label="Minimizar el probador"
+                        title="Minimizar"
+                        className={botonIcono}
+                    >
+                        <HugeiconsIcon icon={ArrowDown01Icon} size={16} className="size-4" aria-hidden />
+                    </button>
+                )}
             </header>
 
             <Pestanas
@@ -362,6 +407,8 @@ export function Probador() {
                 canal={pestana.canal}
                 contacto={contacto}
                 mensajes={mensajes}
+                piensa={!!estado?.conversacion?.piensa && !pendiente}
+                sinRespuesta={pendiente ? null : (estado?.conversacion?.sinRespuesta ?? null)}
                 claveDe={(m) => (m.id === 0 ? (pendiente?.clave ?? 'pendiente') : (alias.current.get(m.id) ?? String(m.id)))}
             />
 
@@ -571,6 +618,8 @@ function Hilo({
     canal,
     contacto,
     mensajes,
+    piensa,
+    sinRespuesta,
     claveDe,
 }: {
     clave: string;
@@ -578,13 +627,15 @@ function Hilo({
     canal: Canal;
     contacto: Pestana['contacto'];
     mensajes: Mensaje[];
+    piensa: boolean;
+    sinRespuesta: SinRespuesta | null;
     /** Estable entre el mensaje optimista y el real, para que no vuelva a entrar. */
     claveDe: (m: Mensaje) => string;
 }) {
     const fin = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
         fin.current?.scrollIntoView({ block: 'end' });
-    }, [mensajes.length, clave, cargando]);
+    }, [mensajes.length, clave, cargando, piensa]);
 
     return (
         <ZonaScroll etiqueta="Mensajes de la conversación de prueba">
@@ -606,13 +657,39 @@ function Hilo({
                                 <AnimatePresence initial={false}>
                                     {lista.map((m, i) => (
                                         <Burbuja
-                                            key={claveDe(m)}
+                                            // La respuesta del bot toma la clave de la burbuja que pensaba: se aclara en su lugar.
+                                            key={
+                                                m.autor === 'bot' && lista[i - 1]?.autor === 'contacto'
+                                                    ? `bot-tras-${claveDe(lista[i - 1])}`
+                                                    : claveDe(m)
+                                            }
                                             m={m}
                                             seguido={lista[i - 1]?.autor === m.autor && lista[i - 1]?.nombre === m.nombre}
                                             primera={i === 0}
                                             contacto={contacto}
                                         />
                                     ))}
+                                    {piensa && lista.length > 0 && (
+                                        <Burbuja
+                                            key={`bot-tras-${claveDe(lista[lista.length - 1])}`}
+                                            m={{ id: -1, autor: 'bot', cuerpo: '', at: '', nombre: null, foto: null }}
+                                            seguido={false}
+                                            primera={false}
+                                            contacto={contacto}
+                                            pensando
+                                        />
+                                    )}
+                                    {sinRespuesta && !piensa && (
+                                        <motion.li
+                                            key={`aviso-${sinRespuesta}`}
+                                            initial={{ opacity: 0, y: 6 }}
+                                            animate={{ opacity: 1, y: 0, transition: ENTRA }}
+                                            exit={{ opacity: 0, transition: SE_VA }}
+                                            className="mt-2"
+                                        >
+                                            <AvisoSinRespuesta motivo={sinRespuesta} canal={NOMBRE_CANAL(canal)} />
+                                        </motion.li>
+                                    )}
                                 </AnimatePresence>
                             </ol>
                         )
@@ -624,13 +701,29 @@ function Hilo({
     );
 }
 
-function Burbuja({ m, seguido, primera, contacto }: { m: Mensaje; seguido: boolean; primera: boolean; contacto: Pestana['contacto'] }) {
+function Burbuja({
+    m,
+    seguido,
+    primera,
+    contacto,
+    pensando = false,
+}: {
+    m: Mensaje;
+    seguido: boolean;
+    primera: boolean;
+    contacto: Pestana['contacto'];
+    /** La burbuja del bot mientras arma la respuesta: opaca, con los pasos adentro. */
+    pensando?: boolean;
+}) {
     const mio = m.autor === 'contacto';
+    const procesando = pensando || m.id === 0;
+    const espera = usePage<{ agenteEspera?: number }>().props.agenteEspera ?? 0;
     return (
         <motion.li
             // Sube un poco desde su lado, como en un chat; sin rebote: se lee al tiro.
             initial={{ opacity: 0, y: 10, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1, transition: ENTRA }}
+            animate={{ opacity: procesando ? (pensando ? 0.8 : 0.55) : 1, y: 0, scale: 1, transition: ENTRA }}
+            aria-busy={procesando || undefined}
             style={{ transformOrigin: mio ? 'bottom right' : 'bottom left' }}
             className={cn('flex max-w-[85%] items-end gap-1.5', mio ? 'self-end' : 'self-start', !seguido && !primera && 'mt-1.5')}
         >
@@ -640,18 +733,20 @@ function Burbuja({ m, seguido, primera, contacto }: { m: Mensaje; seguido: boole
                 {!mio && !seguido && (
                     <span className="text-muted-foreground px-1 text-[11px]">{m.autor === 'bot' ? 'Asistente' : (m.nombre ?? 'Equipo')}</span>
                 )}
-                <p
+                <div
                     className={cn(
                         'rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap',
                         mio ? 'bg-primary text-primary-foreground rounded-br-md' : 'bg-muted rounded-bl-md',
                     )}
                     title={mio ? contacto?.nombre : undefined}
                 >
-                    {m.cuerpo}
-                </p>
-                <time dateTime={m.at} className={cn('text-muted-foreground px-1 text-[10px] tabular-nums', m.id === 0 && 'opacity-60')}>
-                    {m.id === 0 ? 'Enviando…' : hora(m.at)}
-                </time>
+                    {pensando ? <PasosDelAgente espera={espera} /> : m.cuerpo}
+                </div>
+                {!pensando && (
+                    <time dateTime={m.at} className={cn('text-muted-foreground px-1 text-[10px] tabular-nums', m.id === 0 && 'opacity-60')}>
+                        {m.id === 0 ? 'Enviando…' : hora(m.at)}
+                    </time>
+                )}
             </div>
         </motion.li>
     );

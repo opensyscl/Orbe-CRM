@@ -20,7 +20,7 @@ return [
     'suspender_tras_dias' => (int) env('FACTURA_SUSPENDER_TRAS_DIAS', 0),
 
     'emisor' => [
-        'razon_social' => env('FACTURA_RAZON_SOCIAL', env('APP_NAME', 'nuevo-crm')),
+        'razon_social' => env('FACTURA_RAZON_SOCIAL', env('APP_NAME', 'Orbe CRM')),
         'rut' => env('FACTURA_RUT'),
         'giro' => env('FACTURA_GIRO', 'Servicios de software'),
         'direccion' => env('FACTURA_DIRECCION'),

@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Enums\AutorMensaje;
 use App\Enums\EstadoConversacion;
+use App\Enums\Rol;
 use App\Models\Actividad;
+use App\Models\Ajuste;
 use App\Models\Conversacion;
 use App\Models\Etapa;
 use App\Models\Mensaje;
 use App\Models\Negocio;
 use App\Support\Metricas;
+use App\Support\PuestaEnMarcha;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +34,17 @@ class InicioController extends Controller
             'agente' => $this->ultimoDelAgente(),
             'ventas' => $this->embudo(),
             'agenda' => $this->agenda((int) $request->user()?->id),
+            // Los primeros pasos de la cuenta, sólo para quien administra el espacio.
+            'puestaEnMarcha' => $request->user()?->can(Rol::PERMISO_EQUIPO) ? PuestaEnMarcha::pasos() : null,
         ]);
+    }
+
+    /** «Ocultar» en la lista de primeros pasos: no vuelve a salir para nadie de la empresa. */
+    public function ocultarPuestaEnMarcha(): RedirectResponse
+    {
+        Ajuste::guardar(PuestaEnMarcha::AJUSTE, true);
+
+        return back();
     }
 
     /**

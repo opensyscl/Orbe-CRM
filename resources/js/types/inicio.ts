@@ -39,10 +39,14 @@ export type UltimaAccionAgente = {
 /** Una conversación tuya donde lo último lo escribió el contacto. */
 export type Pendiente = { id: number; titulo: string; detalle: string | null; canal: Canal; desde: string | null };
 
+/** Un paso de «Pon en marcha Orbe»: cuál es y si ya pasó. */
+export type PasoPuestaEnMarcha = { id: 'conocimiento' | 'probar' | 'widget' | 'equipo' | 'responder' | 'negocio' | 'agenda'; hecho: boolean };
+
 export type InicioProps = {
     metricas: Record<Rango, Metrica[]>;
     pendientes: Pendiente[];
     agente: UltimaAccionAgente | null;
     ventas: EtapaVenta[];
     agenda: Actividad[];
+    puestaEnMarcha: PasoPuestaEnMarcha[] | null;
 };

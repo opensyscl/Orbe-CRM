@@ -1,0 +1,2 @@
+import{defineBadge as n,at as e,f as o}from"../../kit.js";import{disc as i,pop as s,INKS as a}from"./_disc.js";var l=n({name:"search",tone:"#475569",tags:["search","find","lookup","zoom","magnifier"],svg:r=>i(r,`<g data-n="kbM"><circle cx="-0.7" cy="-0.7" r="1.9" fill="none" stroke-width="1.6" ${a}/>
+    <path d="M0.8 0.8L2.4 2.4" fill="none" stroke-width="1.8" stroke-linecap="round" ${a}/></g>`),target:r=>({s:r?1.14:1,x:r?-.8:0}),draw(r,t){e(t.kbG,{transform:s(r.s)}),e(t.kbM,{transform:`translate(${o(r.x)} ${o(r.x)})`})}});export{l as default};

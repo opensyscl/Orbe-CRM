@@ -1,6 +1,6 @@
 # Product
 
-> Borrador. Falta definir qué hace nuevo-crm y en qué se separa de wasin lite.
+> Borrador. Falta definir qué hace Orbe CRM y en qué se separa de wasin lite.
 
 ## Platform
 

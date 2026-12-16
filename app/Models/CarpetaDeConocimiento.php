@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property int|null $padre_id
  * @property string $nombre
+ * @property list<int>|null $agentes Los que la leen (sólo en las de arriba); null, todos.
  */
 class CarpetaDeConocimiento extends Model
 {
@@ -22,7 +23,30 @@ class CarpetaDeConocimiento extends Model
 
     public const TOPE = 3;
 
-    protected $fillable = ['padre_id', 'nombre'];
+    protected $fillable = ['padre_id', 'nombre', 'agentes'];
+
+    protected function casts(): array
+    {
+        return ['agentes' => 'array'];
+    }
+
+    public function laLee(Agente $agente): bool
+    {
+        return $this->agentes === null || in_array($agente->id, array_map('intval', $this->agentes), true);
+    }
+
+    /** @return list<int> Las carpetas que lee el agente: las de arriba que lo incluyen y todo lo que tienen adentro. */
+    public static function queLee(Agente $agente): array
+    {
+        $ids = [];
+        foreach (self::query()->whereNull('padre_id')->get() as $raiz) {
+            if ($raiz->laLee($agente)) {
+                array_push($ids, $raiz->id, ...$raiz->descendientes());
+            }
+        }
+
+        return $ids;
+    }
 
     /** @return HasMany<Fuente, $this> */
     public function documentos(): HasMany

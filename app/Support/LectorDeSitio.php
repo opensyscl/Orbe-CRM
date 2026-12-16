@@ -25,7 +25,7 @@ class LectorDeSitio
         $final = $url;
         try {
             $respuesta = Http::timeout(8)
-                ->withHeaders(['User-Agent' => 'nuevo-crm/1.0 (+conocimiento)', 'Accept' => 'text/html'])
+                ->withHeaders(['User-Agent' => 'OrbeCRM/1.0 (+conocimiento)', 'Accept' => 'text/html'])
                 ->withOptions(['allow_redirects' => [
                     'max' => 3,
                     'on_redirect' => function ($pedido, $respuesta, $destino) use (&$final) {

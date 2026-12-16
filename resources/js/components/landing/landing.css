@@ -69,3 +69,78 @@
         animation-play-state: paused !important;
     }
 }
+
+/* Modal «Prueba gratis»: el velo aparece, el modal sube un poco y el chat de muestra se arma solo. */
+@keyframes pg-velo {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes pg-entra {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+    }
+}
+@keyframes pg-sube {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes pg-escribe {
+    0% {
+        opacity: 0;
+    }
+    15%,
+    80% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        height: 0;
+        padding: 0;
+        margin: -5px 0;
+        border-width: 0;
+    }
+}
+@keyframes pg-punto {
+    50% {
+        transform: translateY(-3px);
+        opacity: 1;
+    }
+}
+.pg-velo {
+    animation: pg-velo 0.3s ease-out;
+}
+.pg-modal {
+    animation: pg-entra 0.42s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pg-sube {
+    opacity: 0;
+    animation: pg-sube 0.5s cubic-bezier(0.23, 1, 0.32, 1) var(--pg-espera, 0ms) forwards;
+}
+.pg-escribe {
+    opacity: 0;
+    animation: pg-escribe 1s 0.75s forwards;
+}
+.pg-punto {
+    opacity: 0.6;
+    animation: pg-punto 1s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .pg-modal {
+        animation-name: pg-velo;
+    }
+    .pg-sube {
+        animation: none;
+        opacity: 1;
+    }
+    .pg-escribe {
+        display: none;
+    }
+}

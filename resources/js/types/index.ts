@@ -31,7 +31,7 @@ export interface SharedData {
     probador: boolean;
     quote: { message: string; author: string };
     auth: Auth;
-    flash: { estado: string | null };
+    flash: { estado: string | null; aviso: { estado: 'exito' | 'error' | 'atencion' | 'info'; titulo: string; descripcion?: string } | null };
     /** Si a quien entra le toca la bienvenida (components/bienvenida.tsx). */
     bienvenida: boolean;
     /** El plan de la instalación (config/planes.php). Sin sesión, null. */
@@ -40,6 +40,7 @@ export interface SharedData {
     empresa: { id: number; nombre: string } | null;
     /** El super admin entró como esta persona. */
     suplantando: { nombre: string } | null;
+    porLeer: { mias: number; todas: number; menciones: number; sinAtender: number; whatsapp: number; web: number } | null;
     deuda: { cantidad: number; total: number; vencidas: number; vence: string | null; suspendeEn: number | null } | null;
     /** Avisos del super admin para todas las empresas. */
     anuncios: { id: number; titulo: string; cuerpo: string | null; tono: 'info' | 'success' | 'warning' | 'danger'; link: string | null }[];

@@ -41,7 +41,7 @@ class Facturador
         return self::emitir($empresa, $concepto, $pago->monto, pago: $pago);
     }
 
-    /** «Plan Negocio de nuevo-crm · diciembre 2026 (mensual, 3 usuarios)». */
+    /** «Plan Negocio de Orbe CRM · diciembre 2026 (mensual, 3 usuarios)». */
     public static function concepto(Suscripcion $s, Carbon $desde): string
     {
         $plan = Plan::datos($s->plan)['nombre'];

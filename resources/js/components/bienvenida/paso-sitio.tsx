@@ -38,10 +38,10 @@ export function PasoSitio({ alSeguir }: { alSeguir: (sitio: string | null) => vo
         <div className="grid md:min-h-[540px] md:grid-cols-2">
             <form onSubmit={seguir} noValidate aria-label="Prepara tu espacio" className="flex min-w-0 flex-col">
                 <div className="grid flex-1 content-center gap-7 px-8 py-10 md:px-10">
-                    <img src="/logo.svg" alt="nuevo-crm" width={32} height={32} className="size-8 rounded-lg" />
+                    <img src="/logo.svg" alt="Orbe CRM" width={32} height={32} className="size-8 rounded-lg" />
                     <div className="grid gap-2">
                         <DialogTitle className="text-[22px] leading-tight font-semibold tracking-tight text-balance">
-                            Preparemos tu nuevo-crm
+                            Preparemos tu Orbe CRM
                         </DialogTitle>
                         <DialogDescription className="text-muted-foreground text-sm text-pretty">
                             Agrega el sitio web de tu negocio y armamos tu espacio con respuestas y datos que calcen con lo que haces.

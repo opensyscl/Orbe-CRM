@@ -1,6 +1,7 @@
 import { createIcon } from '@/lib/kubai/api.js';
 import book from '@/lib/kubai/icons/book-open.js';
 import bot from '@/lib/kubai/icons/bot.js';
+import briefcase from '@/lib/kubai/icons/briefcase.js';
 import calendar from '@/lib/kubai/icons/calendar.js';
 import chartBar from '@/lib/kubai/icons/chart-bar.js';
 import chartLine from '@/lib/kubai/icons/chart-line.js';
@@ -8,14 +9,36 @@ import contactBook from '@/lib/kubai/icons/contact-book.js';
 import globe from '@/lib/kubai/icons/globe.js';
 import home from '@/lib/kubai/icons/home.js';
 import inbox from '@/lib/kubai/icons/inbox.js';
+import mail from '@/lib/kubai/icons/mail.js';
+import resuelta from '@/lib/kubai/icons/message-circle-check.js';
 import message from '@/lib/kubai/icons/message-circle.js';
+import notebook from '@/lib/kubai/icons/notebook.js';
 import phone from '@/lib/kubai/icons/phone.js';
 import settings from '@/lib/kubai/icons/settings.js';
+import userCheck from '@/lib/kubai/icons/user-check.js';
 import { cn } from '@/lib/utils';
 import { useEffect, useRef } from 'react';
 
-/** Los iconos animados de Kubai (en capas, MIT) que usa el menú lateral. */
-export const KUBAI = { home, inbox, message, phone, globe, bot, book, contactBook, chartLine, calendar, chartBar, settings };
+/** Los iconos animados de Kubai (en capas, MIT) que usan el menú lateral y los menús de la conversación. */
+export const KUBAI = {
+    home,
+    inbox,
+    message,
+    phone,
+    globe,
+    bot,
+    book,
+    contactBook,
+    chartLine,
+    calendar,
+    chartBar,
+    settings,
+    mail,
+    userCheck,
+    resuelta,
+    briefcase,
+    notebook,
+};
 export type NombreKubai = keyof typeof KUBAI;
 
 /**

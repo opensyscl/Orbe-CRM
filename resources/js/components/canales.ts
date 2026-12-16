@@ -57,7 +57,7 @@ export const CANALES_AJUSTES: CanalAjuste[] = [
         descripcion: 'Los correos a tu casilla de soporte entran como conversaciones y las respuestas salen desde ella.',
         requisitos: [
             'Una casilla de soporte (por ejemplo, hola@tuempresa.cl).',
-            'Reenviar sus correos a la dirección que te da nuevo-crm.',
+            'Reenviar sus correos a la dirección que te da Orbe CRM.',
             'Verificar tu dominio para que las respuestas no caigan en spam.',
         ],
         tono: 'bg-danger/10 text-danger',

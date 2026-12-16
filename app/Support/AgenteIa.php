@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Agente;
 use App\Models\Fuente;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
@@ -10,7 +11,8 @@ use Illuminate\Support\Str;
 
 /**
  * El agente IA que contesta por el negocio, con lo que sabe de él: la descripción, el sitio, la ficha del negocio
- * y los documentos de Conocimiento. Habla con la API de Anthropic; sin `ANTHROPIC_API_KEY` no contesta y lo dice.
+ * y los documentos de Conocimiento. Habla con Anthropic si hay `ANTHROPIC_API_KEY`; si no, con Groq (gratis, compatible
+ * con OpenAI) si hay `GROQ_API_KEY`. Sin ninguna de las dos no contesta y lo dice.
  */
 class AgenteIa
 {
@@ -22,7 +24,7 @@ class AgenteIa
 
     public static function disponible(): bool
     {
-        return filled(config('services.anthropic.key'));
+        return filled(config('services.anthropic.key')) || filled(config('services.groq.key'));
     }
 
     /**
@@ -63,33 +65,39 @@ class AgenteIa
     }
 
     /**
-     * Contesta como el agente del negocio.
+     * Contesta como el agente del negocio. Con un `Agente`, habla como él (nombre, rol, tono, pasos y límites) y sólo
+     * agenda si él puede; sin uno, con el tono de la bienvenida. En `prueba` (la ficha del agente) mira los horarios de
+     * verdad pero no agenda nada.
      *
      * @param  array{nombre?: string|null, resumen?: string|null, contenido?: string|null, descripcion?: string|null, sitio?: string|null, tono?: string|null}  $empresa
      * @param  list<array{autor: string, cuerpo: string}>  $mensajes
      */
-    public static function responder(array $empresa, array $mensajes): ?string
+    public static function responder(array $empresa, array $mensajes, ?Agente $agente = null, bool $prueba = false): ?string
     {
-        $tono = self::TONOS[$empresa['tono'] ?? 'cercano'] ?? self::TONOS['cercano'];
         $nombre = $empresa['nombre'] ?? 'el negocio';
         $sabe = collect([
             $empresa['descripcion'] ?? null,
             $empresa['resumen'] ?? null,
-            ($sabido = Fuente::paraElAgente()) !== '' ? "Base de conocimiento:\n".$sabido : null,
+            ($sabido = Fuente::paraElAgente(agente: $agente)) !== '' ? "Base de conocimiento:\n".$sabido : null,
             isset($empresa['contenido']) ? "Contenido del sitio web:\n".$empresa['contenido'] : null,
         ])->filter()->implode("\n\n");
+        $agenda = $agente === null || $agente->puede_agendar;
 
         $hoy = now()->locale('es')->isoFormat('dddd D [de] MMMM [de] YYYY, HH:mm');
-        $sistema = "Eres el agente de atención de {$nombre}. Contestas a clientes por chat, en español de Chile, con un tono {$tono}. "
-            .'Respuestas cortas, sin markdown. Usa sólo lo que sabes del negocio; si no lo sabes, dilo y ofrece derivar a una persona del equipo. '
-            .'No inventes precios, horarios ni datos. '
-            .'Puedes agendar reuniones: mira los horarios con ver_horarios_libres, ofrece dos o tres, y antes de agendar pide el nombre y un correo o teléfono y confirma la hora. '
-            ."Nunca digas que agendaste si agendar_reunion no lo confirmó. Hoy es {$hoy} (hora de Chile).\n\nLo que sabes del negocio:\n".($sabe ?: 'Nada todavía.');
+        $quien = $agente?->personalidad($nombre)
+            ?? "Eres el agente de atención de {$nombre}. Contestas a clientes por chat, en español de Chile, con un tono "
+                .(self::TONOS[$empresa['tono'] ?? 'cercano'] ?? self::TONOS['cercano']).'. Respuestas cortas, sin markdown.';
+        $sistema = $quien."\n\n"
+            .'Usa sólo lo que sabes del negocio; si no lo sabes, dilo y ofrece derivar a una persona del equipo. No inventes precios, horarios ni datos. '
+            .($agenda
+                ? 'Puedes agendar: mira los horarios con ver_horarios_libres, ofrece dos o tres, y antes de agendar pide el nombre y un correo o teléfono y confirma la hora. Nunca digas que agendaste si agendar_reunion no lo confirmó. '
+                : 'No puedes agendar: si el cliente quiere una hora, ofrece que lo contacte una persona del equipo. ')
+            ."Hoy es {$hoy} (hora de Chile).\n\nLo que sabes del negocio:\n".($sabe ?: 'Nada todavía.');
 
         return self::conversar($sistema, array_map(
             fn (array $m) => ['role' => $m['autor'] === 'agente' ? 'assistant' : 'user', 'content' => $m['cuerpo']],
             $mensajes,
-        ), 700);
+        ), 700, $agenda ? self::HERRAMIENTAS : [], $prueba);
     }
 
     /** Las herramientas de agenda que usa el agente al contestar. */
@@ -122,11 +130,12 @@ class AgenteIa
      * Conversa con el modelo dejándolo usar las herramientas de agenda; vuelve con el texto final.
      *
      * @param  list<array{role: string, content: mixed}>  $mensajes
+     * @param  list<array<string, mixed>>  $herramientas
      */
-    private static function conversar(string $sistema, array $mensajes, int $maximo): ?string
+    private static function conversar(string $sistema, array $mensajes, int $maximo, array $herramientas, bool $prueba = false): ?string
     {
         for ($vuelta = 0; $vuelta < 4; $vuelta++) {
-            $respuesta = self::llamar($sistema, $mensajes, $maximo, self::HERRAMIENTAS);
+            $respuesta = self::llamar($sistema, $mensajes, $maximo, $herramientas);
             if ($respuesta === null) {
                 return null;
             }
@@ -143,7 +152,7 @@ class AgenteIa
             $mensajes[] = ['role' => 'user', 'content' => array_map(fn (array $uso) => [
                 'type' => 'tool_result',
                 'tool_use_id' => $uso['id'],
-                'content' => self::usar((string) $uso['name'], (array) ($uso['input'] ?? [])),
+                'content' => self::usar((string) $uso['name'], (array) ($uso['input'] ?? []), $prueba),
             ], $usos)];
         }
 
@@ -151,7 +160,7 @@ class AgenteIa
     }
 
     /** @param  array<string, mixed>  $datos */
-    private static function usar(string $herramienta, array $datos): string
+    private static function usar(string $herramienta, array $datos, bool $prueba = false): string
     {
         $zona = config('app.timezone');
         $legible = fn (Carbon $t) => $t->copy()->locale('es')->isoFormat('dddd D [de] MMMM, HH:mm');
@@ -184,6 +193,9 @@ class AgenteIa
             if (! $inicio || ! Disponibilidad::estaLibre($inicio)) {
                 return 'No se agendó: ese horario no está libre. Vuelve a mirar los horarios libres.';
             }
+            if ($prueba) {
+                return 'Agendada para el '.$legible($inicio).' (es una prueba: no quedó en la agenda).';
+            }
             Disponibilidad::agendar($inicio, $nombre, $medio, isset($datos['motivo']) ? Str::limit((string) $datos['motivo'], 300) : null);
 
             return 'Agendada para el '.$legible($inicio).'.';
@@ -211,6 +223,9 @@ class AgenteIa
         if (! self::disponible()) {
             return null;
         }
+        if (blank(config('services.anthropic.key'))) {
+            return self::llamarGroq($sistema, $mensajes, $maximo, $herramientas);
+        }
 
         try {
             $respuesta = Http::timeout(30)
@@ -227,5 +242,68 @@ class AgenteIa
         }
 
         return $respuesta->successful() ? (array) $respuesta->json() : null;
+    }
+
+    /**
+     * Lo mismo con Groq: traduce los mensajes y herramientas al formato de OpenAI y la respuesta de vuelta al de
+     * Anthropic, para que `conversar` no note la diferencia.
+     *
+     * @param  list<array{role: string, content: mixed}>  $mensajes
+     * @param  list<array<string, mixed>>  $herramientas
+     * @return array<string, mixed>|null
+     */
+    private static function llamarGroq(string $sistema, array $mensajes, int $maximo, array $herramientas = []): ?array
+    {
+        $chat = [['role' => 'system', 'content' => $sistema]];
+        foreach ($mensajes as $m) {
+            if (is_string($m['content'])) {
+                $chat[] = ['role' => $m['role'], 'content' => $m['content']];
+            } elseif ($m['role'] === 'assistant') {
+                $bloques = collect($m['content']);
+                $chat[] = [
+                    'role' => 'assistant',
+                    'content' => $bloques->where('type', 'text')->pluck('text')->implode('') ?: null,
+                    'tool_calls' => $bloques->where('type', 'tool_use')->map(fn (array $b) => [
+                        'id' => $b['id'],
+                        'type' => 'function',
+                        'function' => ['name' => $b['name'], 'arguments' => json_encode((object) ($b['input'] ?? []))],
+                    ])->values()->all(),
+                ];
+            } else {
+                foreach ($m['content'] as $resultado) {
+                    $chat[] = ['role' => 'tool', 'tool_call_id' => $resultado['tool_use_id'], 'content' => (string) $resultado['content']];
+                }
+            }
+        }
+
+        try {
+            $respuesta = Http::timeout(30)->withToken((string) config('services.groq.key'))
+                ->post(rtrim((string) config('services.groq.url'), '/').'/chat/completions', array_filter([
+                    'model' => config('services.groq.model'),
+                    'max_tokens' => $maximo,
+                    'messages' => $chat,
+                    'tools' => array_map(fn (array $h) => ['type' => 'function', 'function' => [
+                        'name' => $h['name'], 'description' => $h['description'], 'parameters' => $h['input_schema'],
+                    ]], $herramientas),
+                ]));
+        } catch (ConnectionException) {
+            return null;
+        }
+        if (! $respuesta->successful()) {
+            return null;
+        }
+
+        $mensaje = (array) $respuesta->json('choices.0.message');
+        $usos = array_map(fn (array $c) => [
+            'type' => 'tool_use',
+            'id' => $c['id'],
+            'name' => $c['function']['name'] ?? '',
+            'input' => (array) (json_decode($c['function']['arguments'] ?? '{}', true) ?? []),
+        ], $mensaje['tool_calls'] ?? []);
+
+        return [
+            'content' => [...(filled($mensaje['content'] ?? null) ? [['type' => 'text', 'text' => $mensaje['content']]] : []), ...$usos],
+            'stop_reason' => $usos !== [] ? 'tool_use' : 'end_turn',
+        ];
     }
 }

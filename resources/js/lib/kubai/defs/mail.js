@@ -1,0 +1,7 @@
+import{defineIcon as M,KR as e,CR as k,f as x,OL as s,LINE as y,ACC as O,rp as c,rr as f,lines as g,at as i}from"../kit.js";const m=3.3;var G=M({name:"mail",category:"communication",tags:["email","envelope","letter","inbox","message"],variants:["plus","check","x","alert","clock","star","heart","lock","search","sync","up","down","right","sparkle"],svg:n=>{const t=m,a=f(4,t,23,18.4,e),r=c([[4,t+3.8],[15.5,t+10.4],[27,t+3.8],[27,t+18.4],[4,t+18.4]],[.6,2.4,.6,e,e]),o=t+18.4;return`
+    <g filter="${n.sh}"><path d="${a}" fill="${n.lo(18.4)}"/></g>
+    <path d="${a}" ${s}/>
+    <g data-n="inG"><path data-n="inF" fill="${n.loS}"/><path data-n="inO" ${s}/></g>
+    <g data-n="letter"><path d="${f(7,0,17,12,k)}" fill="#fff"/><path d="${g(9.8,3.6,[7])}" ${O}/><path d="${g(9.8,6.8,[11.4])}" ${y}/></g>
+    <path d="${r}" fill="${n.up(15.6)}"/>
+    <g data-n="outG"><g filter="${n.hi}"><path data-n="outF" fill="${n.loS}"/></g><path data-n="outO" ${s}/></g>`},target:n=>({o:n?1:0}),draw(n,t){const a=m,r=Math.max(0,Math.min(1,n.o)),o=1+(-.7-1)*Math.min(1,r/.55),u=Math.max(0,Math.min(1,(r-.35)/.65));let l;if(o>=0)l=c([[4,a],[27,a],[27,a+3.8*o],[15.5,a+10.4*o],[4,a+3.8*o]],[e,e,.6,2.4,.6],!0);else{const d=Math.min(1,-o/.3),p=a+e*d,$=e*(1-d);l=c([[4,p],[27,p],[27,a],[15.5,a+10.4*o],[4,a]],[$,$,.8,2.4,.8],!0)}const h=o>=0;i(t.outF,{d:l}),i(t.outO,{d:l}),i(t.outG,{opacity:h?1:0}),i(t.inF,{d:l}),i(t.inO,{d:l}),i(t.inG,{opacity:h?0:1}),i(t.letter,{transform:`translate(0 ${x(a+5+-6.5*u)})`})}});export{G as default};

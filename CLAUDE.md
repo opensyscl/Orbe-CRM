@@ -1,7 +1,8 @@
-# nuevo-crm
+# Orbe CRM
 
 Proyecto aparte, con el mismo stack y la misma forma que wasin-lite (`~/root/bookforce/wasin-lite`).
-El nombre es provisorio. Qué hace todavía se define: va en `PRODUCT.md`.
+El producto se llama **Orbe CRM** (repo `opensyscl/Orbe-CRM`). La carpeta, Docker, la base y las variables `NUEVO_CRM_*` siguen
+con el nombre viejo `nuevo-crm`: son internos y no se ven. Qué hace todavía se define: va en `PRODUCT.md`.
 
 Todo en **español de Chile neutro, tuteando**: interfaz, commits, prompts y chat.
 

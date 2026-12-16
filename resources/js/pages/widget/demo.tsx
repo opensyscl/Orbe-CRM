@@ -37,7 +37,7 @@ export default function DemoWidget({ clave }: { clave: string | null }) {
                         Eventos con buena comida, sin preocuparte de nada.
                     </h1>
                     <p className="text-muted-foreground mt-5 max-w-xl text-lg">
-                        Cotiza tu evento por el chat de abajo a la derecha. Lo que escribas llega a la bandeja de nuevo-crm.
+                        Cotiza tu evento por el chat de abajo a la derecha. Lo que escribas llega a la bandeja de Orbe CRM.
                     </p>
                     <ul className="mt-14 grid gap-4 sm:grid-cols-3">
                         {SERVICIOS.map((s) => (

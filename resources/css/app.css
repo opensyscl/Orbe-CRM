@@ -6,7 +6,7 @@
    components, para que las clases de Tailwind sigan ganándole. */
 @import '@hanami/estilos/clean.css' layer(components);
 @import '@hanami/ui/styles.css' layer(components);
-/* clean.css trae sus propios tokens y su fuente: la app y cada HanamiZona se quedan con los de nuevo-crm.
+/* clean.css trae sus propios tokens y su fuente: la app y cada HanamiZona se quedan con los de Orbe CRM.
    [data-estilo][data-tema] para ganarle a su regla de tema oscuro. */
 @layer components {
     :where(:root) {
@@ -150,11 +150,11 @@
 
 :root {
     --background: hsl(0, 0%, 100%);
-    --foreground: hsl(0, 0%, 3.9%);
+    --foreground: hsl(0, 0%, 36.81%);
     --card: hsl(0, 0%, 100%);
-    --card-foreground: hsl(0, 0%, 3.9%);
+    --card-foreground: hsl(0, 0%, 36.81%);
     --popover: hsl(0, 0%, 100%);
-    --popover-foreground: hsl(0, 0%, 3.9%);
+    --popover-foreground: hsl(0, 0%, 36.81%);
     --primary: #0f3b2c;
     --primary-foreground: #fff6de;
     --crema: #fff6de;
@@ -291,16 +291,22 @@
     );
 }
 
-/* Avisos (components/avisos.tsx): una isla oscura en modo claro y clara en modo oscuro.
-   El color de cada estado tiñe la insignia, el título y el botón. */
+/* Avisos (components/avisos.tsx): una isla clara, blanca con un borde de pelo y sombra suave (sin fondos oscuros).
+   El color de cada estado tiñe la insignia y el botón; el texto va en tinta. */
 :root {
-    --aviso-fondo: color-mix(in oklab, var(--primary) 38%, #050605);
-    --aviso-texto: #ffffff;
+    --aviso-fondo: #ffffff;
+    --aviso-texto: var(--foreground);
 }
 
 .dark {
-    --aviso-fondo: #f3f1ea;
-    --aviso-texto: #0a0a0a;
+    --aviso-fondo: var(--card);
+    --aviso-texto: var(--foreground);
+}
+
+/* El borde y la sombra van sobre la forma ya fundida (el filtro líquido no deja usar un borde de verdad). */
+.aviso > svg {
+    filter: drop-shadow(0 0 0.6px color-mix(in oklab, var(--foreground) 28%, transparent))
+        drop-shadow(0 10px 28px color-mix(in oklab, var(--foreground) 10%, transparent));
 }
 
 .aviso {
@@ -323,27 +329,29 @@
     --estado: var(--aviso-texto);
 }
 .aviso-insignia {
-    background: color-mix(in oklab, var(--estado) 30%, var(--aviso-fondo));
-    color: color-mix(in oklab, var(--estado) 55%, var(--aviso-texto));
+    background: color-mix(in oklab, var(--estado) 14%, var(--aviso-fondo));
+    color: color-mix(in oklab, var(--estado) 80%, var(--aviso-texto));
 }
 .aviso-titulo {
-    color: color-mix(in oklab, var(--estado) 35%, var(--aviso-texto));
+    color: var(--aviso-texto);
 }
 .aviso-descripcion {
-    color: color-mix(in oklab, var(--aviso-texto) 72%, transparent);
+    color: color-mix(in oklab, var(--aviso-texto) 65%, transparent);
 }
 .aviso-boton {
-    background: color-mix(in oklab, var(--estado) 32%, var(--aviso-fondo));
-    color: color-mix(in oklab, var(--estado) 40%, var(--aviso-texto));
+    background: color-mix(in oklab, var(--estado) 14%, var(--aviso-fondo));
+    color: color-mix(in oklab, var(--estado) 75%, var(--aviso-texto));
 }
 .aviso-cerrar {
-    color: color-mix(in oklab, var(--aviso-texto) 60%, transparent);
+    background: color-mix(in oklab, var(--aviso-texto) 6%, var(--aviso-fondo));
+    color: color-mix(in oklab, var(--aviso-texto) 80%, transparent);
 }
 @media (hover: hover) and (pointer: fine) {
     .aviso-boton:hover {
-        background: color-mix(in oklab, var(--estado) 42%, var(--aviso-fondo));
+        background: color-mix(in oklab, var(--estado) 22%, var(--aviso-fondo));
     }
     .aviso-cerrar:hover {
+        background: color-mix(in oklab, var(--aviso-texto) 10%, var(--aviso-fondo));
         color: var(--aviso-texto);
     }
 }
@@ -631,4 +639,179 @@
 .dark .tema-panel .insignia {
     background-color: color-mix(in oklab, var(--tono) 16%, var(--card));
     color: var(--tono);
+}
+
+/* Contadores de la barra lateral con los colores de los iconos de Kubai: relleno azul, canto más oscuro abajo,
+   brillo arriba y la sombra corta azulada. */
+.contador-kubai {
+    --kubai-relleno: #5393ff;
+    --kubai-canto: #2f6fe0;
+    --kubai-brillo: #89b5ff;
+    background: var(--kubai-relleno);
+    color: #fff;
+    box-shadow:
+        inset 0 -1.5px 0 var(--kubai-canto),
+        inset 0 1px 0 var(--kubai-brillo),
+        0 2px 4px -1px color-mix(in srgb, var(--kubai-relleno) 45%, transparent);
+}
+
+/* Tooltips del riel (barra-lateral.tsx): pastilla clara con borde de pelo, entra corrida 4px desde el ícono. */
+.tip-riel {
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow:
+        0 0 0 1px var(--border),
+        0 4px 12px -4px color-mix(in oklab, var(--foreground) 16%, transparent);
+    transform-origin: left center;
+    transition:
+        opacity 150ms var(--ease-salida),
+        transform 150ms var(--ease-salida);
+}
+.tip-riel[data-closed] {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.97);
+}
+@starting-style {
+    .tip-riel[data-open] {
+        opacity: 0;
+        transform: translateX(-4px) scale(0.97);
+    }
+}
+.tip-riel[data-instant] {
+    transition: none;
+}
+.tip-riel-atajo {
+    color: var(--muted-foreground);
+    font-weight: 500;
+    font-size: 11.5px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .tip-riel,
+    .tip-riel[data-closed] {
+        transform: none;
+    }
+}
+
+/* Los eventos de la agenda con el look de los Calendar Event Chips de ui.hanami: un tinte del tono sobre la página, un
+   anillo un poco más fuerte, una línea fina del fondo alrededor, el título en una sombra más oscura del tono y una
+   pastilla sólida con la hora. Los hechos y los de Google se apagan al gris; los hechos van tachados. */
+.chip-evento {
+    --chip-relleno: 18%;
+    border: 1.5px solid var(--background);
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--chip-tono) var(--chip-relleno), var(--background));
+    box-shadow:
+        0 0 0 1px color-mix(in oklab, var(--chip-tono) calc(var(--chip-relleno) + 12%), var(--background)),
+        inset 0 -1px 0 color-mix(in oklab, var(--chip-tono) 30%, transparent),
+        0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
+    transition: background-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+    .chip-evento:hover {
+        --chip-relleno: 24%;
+    }
+}
+.chip-evento[data-estado='hecha'],
+.chip-evento[data-estado='google'] {
+    --chip-tono: var(--muted-foreground);
+    --chip-relleno: 10%;
+}
+.chip-evento-titulo {
+    font-size: 12.5px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: color-mix(in oklab, var(--chip-tono) 52%, var(--foreground));
+}
+.chip-evento[data-estado='hecha'] .chip-evento-titulo {
+    color: var(--muted-foreground);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+}
+.chip-evento[data-estado='google'] .chip-evento-titulo {
+    color: color-mix(in oklab, var(--foreground) 75%, transparent);
+}
+.chip-evento-hora {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    padding-inline: 6px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--chip-tono) 90%, var(--foreground) 10%);
+    background: color-mix(in oklab, var(--chip-tono) 62%, var(--background));
+    box-shadow: inset 0 3px 4px -3px color-mix(in oklab, var(--background) 70%, transparent);
+    color: var(--background);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* Red de seguridad: si queda alguna zona con scroll nativo, que la barra sea fina, del tono de la tinta y sin flechas
+   (lo normal es ZonaScroll, con la barra de Hanami). */
+@layer base {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--foreground) 20%, transparent) transparent;
+    }
+}
+
+/* Llegó un mensaje a esta fila de la bandeja: un lavado verde que se apaga y una luz que la cruza una sola vez
+   (como el chat-sweep de Workspaces). La fila se vuelve a montar con cada mensaje, así que corre una vez por mensaje. */
+.fila-llega {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 0.75rem;
+}
+.fila-llega::before,
+.fila-llega::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+.fila-llega::after {
+    background: color-mix(in oklab, var(--success) 9%, transparent);
+    animation: fila-lavado 3.2s ease-out forwards;
+}
+.fila-llega::before {
+    background: linear-gradient(
+        100deg,
+        transparent 25%,
+        color-mix(in oklab, var(--success) 18%, transparent) 45%,
+        color-mix(in oklab, white 55%, transparent) 50%,
+        color-mix(in oklab, var(--success) 18%, transparent) 55%,
+        transparent 75%
+    );
+    translate: -100% 0;
+    animation: fila-barrido 1.7s cubic-bezier(0.45, 0, 0.25, 1) 0.15s forwards;
+}
+@keyframes fila-lavado {
+    to {
+        opacity: 0;
+    }
+}
+@keyframes fila-barrido {
+    to {
+        translate: 100% 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fila-llega::before {
+        display: none;
+    }
 }

@@ -2,6 +2,7 @@
 
 use App\Enums\Rol;
 use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\AgentesController;
 use App\Http\Controllers\BienvenidaController;
 use App\Http\Controllers\BuscarController;
 use App\Http\Controllers\ConocimientoController;
@@ -42,12 +43,28 @@ Route::middleware(['auth', 'empresa'])->group(function () {
 
     // La bienvenida al crear la cuenta (sólo quien administra el espacio).
     Route::middleware('can:'.Rol::PERMISO_EQUIPO)->group(function () {
+        Route::post('inicio/puesta-en-marcha/ocultar', [InicioController::class, 'ocultarPuestaEnMarcha'])->name('inicio.puesta-en-marcha.ocultar');
         Route::post('bienvenida', [BienvenidaController::class, 'store'])->name('bienvenida.store');
+        Route::post('bienvenida/perfil', [BienvenidaController::class, 'perfil'])->name('bienvenida.perfil');
+        Route::post('bienvenida/etapas', [BienvenidaController::class, 'etapas'])->middleware('plan:ventas')->name('bienvenida.etapas');
+        Route::get('bienvenida/canales', [BienvenidaController::class, 'canales'])->name('bienvenida.canales');
         Route::post('bienvenida/omitir', [BienvenidaController::class, 'omitir'])->name('bienvenida.omitir');
         Route::post('bienvenida/preparar', [BienvenidaController::class, 'preparar'])->middleware('throttle:10,1')->name('bienvenida.preparar');
         Route::post('bienvenida/agente', [BienvenidaController::class, 'agente'])->middleware('throttle:30,1')->name('bienvenida.agente');
         Route::post('bienvenida/tono', [BienvenidaController::class, 'tono'])->name('bienvenida.tono');
         Route::post('bienvenida/terminar', [BienvenidaController::class, 'terminar'])->name('bienvenida.terminar');
+    });
+
+    // Los agentes IA: quién contesta por cada canal y cómo trabaja.
+    Route::middleware(['can:'.Rol::PERMISO_EQUIPO, 'plan:agente'])->group(function () {
+        Route::get('agentes', [AgentesController::class, 'index'])->name('agentes.index');
+        Route::post('agentes', [AgentesController::class, 'store'])->name('agentes.store');
+        Route::get('agentes/{agente}', [AgentesController::class, 'edit'])->name('agentes.edit');
+        Route::put('agentes/{agente}', [AgentesController::class, 'update'])->name('agentes.update');
+        Route::patch('agentes/{agente}/carpetas/{carpeta}', [AgentesController::class, 'carpeta'])->name('agentes.carpeta');
+        Route::post('agentes/{agente}/duplicar', [AgentesController::class, 'duplicar'])->name('agentes.duplicar');
+        Route::delete('agentes/{agente}', [AgentesController::class, 'destroy'])->name('agentes.destroy');
+        Route::post('agentes/{agente}/probar', [AgentesController::class, 'probar'])->middleware('throttle:30,1')->name('agentes.probar');
     });
 
     // Conocimiento: lo que sabe el agente IA. Carpetas, documentos y la ficha del negocio.
@@ -88,6 +105,7 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         Route::delete('ventas/{negocio}', [VentasController::class, 'destroy'])->name('ventas.destroy');
     });
 
+    Route::get('probador', [ProbadorController::class, 'pagina'])->name('probador');
     Route::get('probador/estado', [ProbadorController::class, 'estado'])->name('probador.estado');
     Route::post('probador/mensajes', [ProbadorController::class, 'escribir'])->middleware('throttle:60,1')->name('probador.mensajes');
 
@@ -105,7 +123,9 @@ Route::middleware(['auth', 'empresa'])->group(function () {
     Route::post('conversaciones/{conversacion}/mensajes', [ConversacionAccionesController::class, 'enviarMensaje'])->name('conversaciones.mensajes.store');
     Route::patch('conversaciones/{conversacion}/estado', [ConversacionAccionesController::class, 'cambiarEstado'])->name('conversaciones.estado');
     Route::patch('conversaciones/{conversacion}/datos', [ConversacionAccionesController::class, 'cambiarDatos'])->name('conversaciones.datos');
+    Route::patch('conversaciones/{conversacion}/archivar', [ConversacionAccionesController::class, 'archivar'])->name('conversaciones.archivar');
     Route::patch('conversaciones/{conversacion}/leida', [ConversacionAccionesController::class, 'marcarLeida'])->name('conversaciones.leida');
+    Route::patch('conversaciones/{conversacion}/agente-ia', [ConversacionAccionesController::class, 'cambiarAgenteIa'])->name('conversaciones.agente-ia');
     Route::patch('conversaciones/{conversacion}/asignacion', [ConversacionAccionesController::class, 'asignar'])->name('conversaciones.asignacion');
 });
 

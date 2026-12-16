@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { Avisos } from './components/avisos';
 import { initializeTheme } from './hooks/use-appearance';
+import { conBarra } from './layouts/app-layout';
 
 configureEcho({
     broadcaster: 'reverb',
@@ -17,11 +18,19 @@ declare global {
     const route: typeof routeFn;
 }
 
+/** Las pantallas que no van con la barra lateral. */
+const SIN_BARRA = /^(auth\/|superadmin\/|widget\/|welcome$|probador$)/;
+
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
-    resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')),
+    resolve: async (name) => {
+        const pagina = (await resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx'))) as { default: { layout?: unknown } };
+        // Las pantallas de la app comparten el armazón y no lo vuelven a montar al navegar.
+        if (!SIN_BARRA.test(name)) pagina.default.layout ??= conBarra;
+        return pagina;
+    },
     setup({ el, App, props }) {
         const root = createRoot(el);
         // Con «reducir movimiento» del sistema, motion deja los fundidos y quita los desplazamientos.

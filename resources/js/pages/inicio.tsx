@@ -2,6 +2,7 @@ import { FilaActividad } from '@/components/agenda/actividades';
 import { Avatar } from '@/components/bandeja/avatar';
 import { CANALES, haceCuanto } from '@/components/bandeja/util';
 import { HanamiZona } from '@/components/hanami-zona';
+import { PuestaEnMarcha } from '@/components/inicio/puesta-en-marcha';
 import AppLayout from '@/layouts/app-layout';
 import { ArrowRight01Icon, RoboticIcon, Tick02Icon } from '@/lib/iconos';
 import { cn } from '@/lib/utils';
@@ -24,7 +25,7 @@ function fechaLarga(fecha: Date) {
     return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-export default function Inicio({ metricas, pendientes, agente, ventas, agenda }: InicioProps) {
+export default function Inicio({ metricas, pendientes, agente, ventas, agenda, puestaEnMarcha }: InicioProps) {
     const { auth } = usePage<SharedData>().props;
     const [rango, setRango] = useState<Rango>('7');
     const [activa, setActiva] = useState<MetricaId>('conversaciones');
@@ -42,6 +43,8 @@ export default function Inicio({ metricas, pendientes, agente, ventas, agenda }:
                         {fechaLarga(hoy)}
                     </time>
                 </header>
+
+                {puestaEnMarcha && <PuestaEnMarcha pasos={puestaEnMarcha} />}
 
                 <div className="mt-10 mb-3.5 flex items-center justify-between gap-4">
                     <h2 className="text-lg font-semibold">Cómo anduvo la bandeja</h2>

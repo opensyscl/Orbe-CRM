@@ -4,7 +4,7 @@ import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 /** El nombre del producto, en un solo lugar mientras se define. */
-export const MARCA = 'nuevo-crm';
+export const MARCA = 'Orbe CRM';
 
 /** El marco de la página: 1200 px con líneas a los lados, como un plano. */
 export function Marco({ children, className }: { children: ReactNode; className?: string }) {

@@ -48,6 +48,18 @@ return [
         'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
     ],
 
+    // Cuántos segundos espera el agente antes de contestar, por si el cliente sigue escribiendo.
+    'agente' => [
+        'espera' => env('AGENTE_ESPERA', 6),
+    ],
+
+    // Groq: plan gratis, API compatible con OpenAI. Se usa si no hay clave de Anthropic.
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+        'model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
+        'url' => env('GROQ_URL', 'https://api.groq.com/openai/v1'),
+    ],
+
     // Cobro de los planes: suscripciones de Mercado Pago. La clave secreta firma los avisos del webhook.
     'mercadopago' => [
         'token' => env('MERCADOPAGO_ACCESS_TOKEN'),

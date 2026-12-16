@@ -1,9 +1,10 @@
-import { Globe02Icon, WhatsappIcon } from '@/lib/iconos';
+import { Globe02Icon, RoboticIcon, WhatsappIcon } from '@/lib/iconos';
 import { type Canal, type Estado, type Filtros, type Prioridad, type Vista } from '@/types/bandeja';
 
 export const CANALES: Record<Canal, { nombre: string; icono: typeof WhatsappIcon }> = {
     whatsapp: { nombre: 'WhatsApp', icono: WhatsappIcon },
     web: { nombre: 'Web', icono: Globe02Icon },
+    prueba: { nombre: 'Prueba', icono: RoboticIcon },
 };
 
 /** Cómo se llama cada estado en el filtro (en plural) y en la conversación. */
@@ -30,6 +31,7 @@ export function queryDe(filtros: Filtros, cambios: Partial<Filtros> = {}) {
     if (f.canal) query.canal = f.canal;
     if (f.orden !== 'recientes') query.orden = f.orden;
     if (f.vista) query.vista = f.vista;
+    if (f.archivadas) query.archivadas = '1';
     return query;
 }
 
@@ -84,6 +86,19 @@ export function diaDe(iso: string, hoy = new Date()) {
     if (dias === 1) return 'Ayer';
     const texto = fecha.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
     return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** El día en corto, para el separador del chat: «Hoy», «Ayer», «Sáb, 24 oct» (con año si no es este). */
+export function diaCorto(iso: string, hoy = new Date()) {
+    const relativo = diaDe(iso, hoy);
+    if (relativo === 'Hoy' || relativo === 'Ayer') return relativo;
+    const fecha = new Date(iso);
+    const dia = fecha.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', '');
+    const resto = fecha
+        .toLocaleDateString('es-CL', { day: 'numeric', month: 'short', ...(fecha.getFullYear() !== hoy.getFullYear() && { year: 'numeric' }) })
+        .replaceAll('-', ' ')
+        .replace('.', '');
+    return `${dia.charAt(0).toUpperCase()}${dia.slice(1)}, ${resto}`;
 }
 
 export const VISTAS: Record<Vista, string> = {

@@ -34,6 +34,29 @@ class Plan
         'canales_sociales' => 'WhatsApp, Instagram y Facebook',
     ];
 
+    /** Nombres cortos, para títulos como «Ventas es del plan Pyme». */
+    public const NOMBRES_CORTOS = [
+        'agente' => 'Agente IA',
+        'conocimiento' => 'Conocimiento',
+        'ventas' => 'Ventas',
+        'agenda' => 'Agenda',
+        'reparto' => 'Reparto automático',
+        'informes' => 'Informes',
+        'canales_sociales' => 'Redes sociales',
+    ];
+
+    /** El nombre del plan más barato que trae la función (los planes van de menor a mayor). */
+    public static function desde(string $funcion): ?string
+    {
+        foreach (config('planes.planes') as $plan) {
+            if (in_array($funcion, $plan['funciones'], true)) {
+                return $plan['nombre'];
+            }
+        }
+
+        return null;
+    }
+
     public static function actual(): string
     {
         // Sin empresa (consola, panel) no hay plan que leer: se toma el inicial.

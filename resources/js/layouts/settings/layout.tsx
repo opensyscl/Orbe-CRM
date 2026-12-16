@@ -2,6 +2,7 @@ import { CANALES_AJUSTES, TODOS_LOS_CANALES } from '@/components/canales';
 import Heading from '@/components/heading';
 import { IconoCanal } from '@/components/icono-canal';
 import { Separator } from '@/components/ui/separator';
+import { ZonaScroll } from '@/components/zona-scroll';
 import { ArrowDown01Icon } from '@/lib/iconos';
 import { ENTRA, REACOMODA, SE_VA } from '@/lib/movimiento';
 import { cn } from '@/lib/utils';
@@ -134,32 +135,39 @@ export default function SettingsLayout({ children, completo = false }: { childre
     }, [currentPath]);
 
     return (
-        <div className="px-4 py-6">
+        <div className="px-4 py-6 lg:flex lg:h-full lg:flex-col lg:pb-0">
             <Heading title="Ajustes" description="Tu perfil, tu equipo y los canales por donde te escriben" />
 
-            <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-56 lg:shrink-0">
-                    <nav aria-label="Ajustes" className="flex flex-col gap-0.5">
-                        {sidebarNavItems.map((item) => (
-                            <Opcion key={item.url} url={item.url} actual={currentPath}>
-                                {item.title}
-                            </Opcion>
-                        ))}
-                    </nav>
-                    <GrupoCanales actual={currentPath} />
+            <div className="flex flex-col space-y-8 lg:min-h-0 lg:flex-1 lg:flex-row lg:space-y-0 lg:space-x-12">
+                <aside className="flex w-full max-w-xl flex-col lg:w-56 lg:shrink-0">
+                    <ZonaScroll etiqueta="Menú de Ajustes">
+                        <div className="lg:pb-6">
+                            <nav aria-label="Ajustes" className="flex flex-col gap-0.5">
+                                {sidebarNavItems.map((item) => (
+                                    <Opcion key={item.url} url={item.url} actual={currentPath}>
+                                        {item.title}
+                                    </Opcion>
+                                ))}
+                            </nav>
+                            <GrupoCanales actual={currentPath} />
+                        </div>
+                    </ZonaScroll>
                 </aside>
 
                 <Separator className="my-6 md:hidden" />
 
-                <div className={cn('min-w-0 flex-1', !completo && 'md:max-w-2xl')}>
-                    <motion.section
-                        initial={vieneDeAjustes ? { opacity: 0, y: 6 } : false}
-                        animate={{ opacity: 1, y: 0, transition: ENTRA }}
-                        className={cn('space-y-12', !completo && 'max-w-xl')}
-                    >
-                        {children}
-                    </motion.section>
-                </div>
+                {/* Sólo el contenido va al centro del espacio que queda a la derecha del menú, y sólo él baja con el scroll. */}
+                <ZonaScroll etiqueta="Contenido de Ajustes" className="min-w-0 lg:-mr-4">
+                    <div className="lg:pr-4 lg:pb-10">
+                        <motion.section
+                            initial={vieneDeAjustes ? { opacity: 0, y: 6 } : false}
+                            animate={{ opacity: 1, y: 0, transition: ENTRA }}
+                            className={cn('mx-auto w-full space-y-12', completo ? 'max-w-[960px]' : 'max-w-xl')}
+                        >
+                            {children}
+                        </motion.section>
+                    </div>
+                </ZonaScroll>
             </div>
         </div>
     );

@@ -1,0 +1,5 @@
+import{defineIcon as s,KR as d,CR as n,f as l,OL as f,R as c,rp as i,rr as e,circ as $,at as o}from"../kit.js";var h=s({name:"contact-book",category:"communication",tags:["contacts","address book","phonebook","people","directory"],variants:["plus","minus","check","x","search","lock","star","heart","sync","down","up","cog"],svg:t=>{const a=e(5,1.5,18.4,22,d),r=e(0,0,4.2,4,n),p=i(c(8.6,14.8,11.2,5.8),[4.6,4.6,n,n]);return`<g data-n="t1"><path d="${r}" fill="#fff"/><path d="${r}" ${f}/></g>
+      <g data-n="t2"><path d="${r}" fill="#fff"/><path d="${r}" ${f}/></g>
+      <g data-n="t3"><path d="${r}" fill="#fff"/><path d="${r}" ${f}/></g>
+      <g filter="${t.sh}"><g filter="${t.hi}"><path d="${a}" fill="${t.loS}"/></g></g><path d="${a}" ${f}/>
+      <g data-n="pp"><path d="${$(14.2,9,3.4)}" fill="#fff"/><path d="${p}" fill="#fff"/></g>`},target:t=>({t:t?1.8:0,lift:t?-.8:0}),draw(t,a){o(a.t1,{transform:"translate(21.6 3.8)"}),o(a.t2,{transform:`translate(${l(21.6+t.t)} 10.2)`}),o(a.t3,{transform:"translate(21.6 16.6)"}),o(a.pp,{transform:`translate(0 ${l(t.lift)})`})}});export{h as default};

@@ -310,7 +310,7 @@ function Contrasena() {
         });
     };
 
-    const campo = 'w-full';
+    const campo = 'w-full min-w-0';
     return (
         <Marco titulo="Contraseña">
             <form onSubmit={guardar} noValidate>
@@ -336,7 +336,7 @@ function Contrasena() {
                         />
                     </label>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="grid gap-1.5 text-[13px] font-semibold">
+                        <label className="grid min-w-0 gap-1.5 text-[13px] font-semibold">
                             Contraseña nueva
                             <Input
                                 type="password"
@@ -347,7 +347,7 @@ function Contrasena() {
                                 className={campo}
                             />
                         </label>
-                        <label className="grid gap-1.5 text-[13px] font-semibold">
+                        <label className="grid min-w-0 gap-1.5 text-[13px] font-semibold">
                             Repite la contraseña
                             <Input
                                 type="password"

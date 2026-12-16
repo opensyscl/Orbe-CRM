@@ -4,9 +4,16 @@ import { Hero } from '@/components/landing/hero';
 import '@/components/landing/landing.css';
 import { Banda, MARCA } from '@/components/landing/piezas';
 import { SeccionPrecios, type Precios } from '@/components/landing/precios';
+import { PruebaGratis } from '@/components/landing/prueba-gratis';
 import { SeccionAgenda, SeccionCanales, SeccionVentas } from '@/components/landing/secciones';
+import { MarcaOrbe } from '@/components/marca-orbe';
+import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
+
+/** Los botones de la derecha del menú: pastillas de 40 px, como la referencia. */
+const pildora =
+    'inline-flex h-10 items-center rounded-full border px-5 text-[15px] font-semibold whitespace-nowrap transition-[background-color,transform] duration-150 active:scale-[0.97]';
 
 const MENU = [
     { href: '#agente', nombre: 'Agente IA' },
@@ -19,7 +26,7 @@ const MENU = [
 /**
  * La landing, con el esqueleto de la de Chatwoot (section-grab/projects/chatwoot): hero con la app por pestañas,
  * secciones con etiqueta, pasos numerados y su ilustración, tarjetas de detalle y un cierre a todo color. Los textos,
- * las capturas y la marca son de nuevo-crm.
+ * las capturas y la marca son de Orbe CRM.
  */
 export default function Welcome({ registro, precios }: { registro: boolean; precios: Precios }) {
     const { auth } = usePage<SharedData>().props;
@@ -31,9 +38,8 @@ export default function Welcome({ registro, precios }: { registro: boolean; prec
             <div id="inicio" className="bg-background text-foreground min-h-dvh font-sans antialiased">
                 <header className="border-border bg-background/80 sticky top-0 z-50 border-b backdrop-blur-lg backdrop-saturate-150">
                     <nav aria-label="Principal" className="mx-auto flex min-h-[64px] max-w-[1200px] items-center gap-8 px-6">
-                        <a href="#inicio" className="flex items-center gap-2 text-lg font-extrabold tracking-[-0.01em] whitespace-nowrap">
-                            <img src="/logo.svg" alt="" className="size-6 rounded" />
-                            {MARCA}
+                        <a href="#inicio" aria-label={MARCA} className="flex items-center">
+                            <MarcaOrbe className="text-[22px]" />
                         </a>
                         <ul className="hidden items-center gap-6 text-[15px] font-medium md:flex">
                             {MENU.map((m) => (
@@ -48,7 +54,7 @@ export default function Welcome({ registro, precios }: { registro: boolean; prec
                             {conectado ? (
                                 <Link
                                     href="/conversaciones"
-                                    className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-[15px] font-bold whitespace-nowrap"
+                                    className={cn(pildora, 'border-success/30 bg-success/10 text-success hover:bg-success/15')}
                                 >
                                     Ir a mi bandeja
                                 </Link>
@@ -56,17 +62,17 @@ export default function Welcome({ registro, precios }: { registro: boolean; prec
                                 <>
                                     <Link
                                         href="/login"
-                                        className="hover:bg-muted hidden rounded-lg px-3 py-2 text-[15px] font-semibold whitespace-nowrap sm:block"
+                                        className="text-foreground/80 hover:text-foreground mr-2 hidden text-[15px] font-semibold whitespace-nowrap transition-colors sm:block"
                                     >
                                         Iniciar sesión
                                     </Link>
+                                    <a href="/widget/demo" className={cn(pildora, 'border-border bg-card hover:bg-muted hidden sm:inline-flex')}>
+                                        Solicitar una demo
+                                    </a>
                                     {registro && (
-                                        <Link
-                                            href="/register"
-                                            className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-[15px] font-bold whitespace-nowrap"
-                                        >
-                                            Crear cuenta
-                                        </Link>
+                                        <PruebaGratis className={cn(pildora, 'border-success/30 bg-success/10 text-success hover:bg-success/15')}>
+                                            Prueba gratis
+                                        </PruebaGratis>
                                     )}
                                 </>
                             )}

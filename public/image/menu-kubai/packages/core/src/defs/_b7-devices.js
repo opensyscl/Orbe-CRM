@@ -1,0 +1,1 @@
+import{rp as e}from"../kit.js";function h(u,a,c){const n=c*Math.PI/180,s=Math.sin(n),o=-Math.cos(n);return(t,r)=>[u+t*s-r*o,a+t*o+r*s]}function f(u,a,c,n,s,o){const t=h(u,a,c),r=s/2;return{barrel:e([t(o,-r),t(n,-r),t(n,r),t(o,r)],[.4,r*.9,r*.9,.4]),point:e([t(0,0),t(o+.6,-r),t(o+.6,r)],[.5,.3,.3])}}export{h as axis,f as stylusShape};

@@ -2,14 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Desenlace;
 use App\Enums\Rol;
 use App\Models\Ajuste;
+use App\Models\DireccionCorreo;
+use App\Models\Etapa;
 use App\Models\Fuente;
+use App\Models\Negocio;
 use App\Support\AgenteIa;
+use App\Support\EmpresaActual;
 use App\Support\LectorDeSitio;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -22,11 +28,20 @@ class BienvenidaController extends Controller
 {
     public const AJUSTE = 'empresa';
 
+    /** Las respuestas posibles del perfil (paso de preguntas): el equipo, el rubro, el tamaño y los canales. */
+    public const PERFIL = [
+        'equipo' => ['ventas', 'atencion', 'reservas', 'marketing', 'toda', 'otro'],
+        'rubro' => ['inmobiliaria', 'turismo', 'salud', 'educacion', 'retail', 'gastronomia', 'servicios', 'otro'],
+        'tamano' => ['1', '2-5', '6-20', '21-50', '50+'],
+        'canales' => ['whatsapp', 'instagram', 'web', 'correo', 'facebook', 'telefono', 'otro'],
+        'herramienta' => ['si', 'no'],
+    ];
+
     public const SUGERENCIAS = ['¿Cuál es su horario de atención?', '¿Cómo puedo hacer una reserva?'];
 
     /**
      * @return array{sitio: string|null, descripcion: string|null, nombre: string|null, resumen: string|null,
-     *     contenido: string|null, sugerencias: list<string>, tono: string, bienvenida: bool}
+     *     contenido: string|null, sugerencias: list<string>, tono: string, bienvenida: bool, perfil: array<string, mixed>|null}
      */
     public static function empresa(): array
     {
@@ -42,6 +57,7 @@ class BienvenidaController extends Controller
             'sugerencias' => array_values(array_filter((array) ($guardado['sugerencias'] ?? []), 'is_string')),
             'tono' => $texto('tono') ?? 'cercano',
             'bienvenida' => (bool) ($guardado['bienvenida'] ?? false),
+            'perfil' => isset($guardado['perfil']) && is_array($guardado['perfil']) ? $guardado['perfil'] : null,
         ];
     }
 
@@ -49,6 +65,74 @@ class BienvenidaController extends Controller
     public static function pendiente(Request $request): bool
     {
         return (bool) $request->user()?->can(Rol::PERMISO_EQUIPO) && ! self::empresa()['bienvenida'];
+    }
+
+    /** Paso de preguntas: con qué equipo, en qué rubro, cuántos son, por dónde les escriben y si ya usan otra herramienta. Todas se pueden omitir. */
+    public function perfil(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'equipo' => ['nullable', Rule::in(self::PERFIL['equipo'])],
+            'rubro' => ['nullable', Rule::in(self::PERFIL['rubro'])],
+            'tamano' => ['nullable', Rule::in(self::PERFIL['tamano'])],
+            'herramienta' => ['nullable', Rule::in(self::PERFIL['herramienta'])],
+            'canales' => ['nullable', 'array'],
+            'canales.*' => [Rule::in(self::PERFIL['canales'])],
+        ]);
+
+        $perfil = [];
+        foreach (['equipo', 'rubro', 'tamano', 'herramienta'] as $clave) {
+            $perfil[$clave] = $datos[$clave] ?? null;
+        }
+        $perfil['canales'] = array_values(array_unique($datos['canales'] ?? []));
+
+        Ajuste::guardar(self::AJUSTE, [...self::empresa(), 'perfil' => $perfil]);
+
+        return back();
+    }
+
+    /**
+     * Paso del embudo: reemplaza las etapas abiertas del pipeline por las que eligió (Ganado y Perdido se quedan al final).
+     * Si ya hay negocios no toca nada, para no moverlos de etapa.
+     */
+    public function etapas(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'etapas' => ['required', 'array', 'min:1', 'max:8'],
+            'etapas.*' => ['required', 'string', 'max:40', 'distinct:ignore_case'],
+        ], [
+            'etapas.required' => 'Deja al menos una etapa.',
+            'etapas.*.required' => 'Ponle nombre a cada etapa.',
+            'etapas.*.distinct' => 'Hay dos etapas con el mismo nombre.',
+            'etapas.*.max' => 'Usa nombres más cortos, de hasta 40 letras.',
+        ]);
+
+        if (Negocio::query()->exists()) {
+            return back();
+        }
+
+        DB::transaction(function () use ($datos) {
+            Etapa::query()->where('desenlace', Desenlace::Normal)->delete();
+            $nombres = array_map('trim', $datos['etapas']);
+            foreach ($nombres as $i => $nombre) {
+                Etapa::query()->create(['nombre' => $nombre, 'posicion' => $i, 'desenlace' => Desenlace::Normal]);
+            }
+            Etapa::query()->where('desenlace', '!=', Desenlace::Normal)->orderByRaw("desenlace = 'perdido'")->get()
+                ->each(fn (Etapa $e, int $i) => $e->update(['posicion' => count($nombres) + $i]));
+        });
+
+        return back();
+    }
+
+    /** Paso de conectar un canal: el código del chat en vivo y las casillas de correo que ya reenvían a Orbe. */
+    public function canales(): JsonResponse
+    {
+        $empresa = app(EmpresaActual::class)->empresa();
+
+        return response()->json([
+            'widget' => $empresa ? ['script' => url('/widget.js'), 'empresa' => $empresa->nombre, 'clave' => $empresa->widget_clave] : null,
+            'direcciones' => DireccionCorreo::query()->orderBy('id')->get()
+                ->map(fn (DireccionCorreo $d) => ['direccion' => $d->direccion, 'entrada' => $d->entrada()])->values(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

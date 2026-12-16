@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\BienvenidaController;
 use App\Models\Ajuste;
+use App\Models\DireccionCorreo;
+use App\Models\Etapa;
+use App\Models\Negocio;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -144,5 +147,61 @@ class BienvenidaTest extends TestCase
         foreach (['preparar', 'agente', 'tono', 'terminar'] as $ruta) {
             $this->actingAs($this->agente)->postJson("/bienvenida/{$ruta}")->assertForbidden();
         }
+    }
+
+    public function test_guarda_el_perfil_y_valida_las_opciones()
+    {
+        $this->actingAs($this->admin)
+            ->post('/bienvenida/perfil', ['equipo' => 'ventas', 'rubro' => 'salud', 'tamano' => '2-5', 'herramienta' => 'no', 'canales' => ['whatsapp', 'web', 'whatsapp']])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(['equipo' => 'ventas', 'rubro' => 'salud', 'tamano' => '2-5', 'herramienta' => 'no', 'canales' => ['whatsapp', 'web']], BienvenidaController::empresa()['perfil']);
+
+        // Todo se puede omitir.
+        $this->post('/bienvenida/perfil', ['equipo' => 'toda', 'rubro' => '', 'canales' => []])->assertSessionHasNoErrors();
+        $this->assertSame(['equipo' => 'toda', 'rubro' => null, 'tamano' => null, 'herramienta' => null, 'canales' => []], BienvenidaController::empresa()['perfil']);
+
+        $this->post('/bienvenida/perfil', ['equipo' => 'piratas', 'herramienta' => 'tal vez', 'canales' => ['paloma']])
+            ->assertSessionHasErrors(['equipo', 'herramienta', 'canales.0']);
+        $this->actingAs($this->agente)->post('/bienvenida/perfil', ['equipo' => 'ventas'])->assertForbidden();
+    }
+
+    public function test_arma_el_embudo_con_las_etapas_elegidas()
+    {
+        $this->actingAs($this->admin)
+            ->post('/bienvenida/etapas', ['etapas' => ['Consulta', ' Evaluación agendada ', 'Presupuesto']])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            ['Consulta', 'Evaluación agendada', 'Presupuesto', 'Ganado', 'Perdido'],
+            Etapa::query()->enOrden()->pluck('nombre')->all(),
+        );
+
+        $this->post('/bienvenida/etapas', ['etapas' => ['Uno', 'uno', '']])->assertSessionHasErrors(['etapas.1', 'etapas.2']);
+        $this->post('/bienvenida/etapas', ['etapas' => []])->assertSessionHasErrors('etapas');
+    }
+
+    public function test_no_toca_el_embudo_si_ya_hay_negocios()
+    {
+        $this->actingAs($this->admin);
+        Negocio::factory()->create();
+        $antes = Etapa::query()->enOrden()->pluck('nombre')->all();
+
+        $this->post('/bienvenida/etapas', ['etapas' => ['Otra']])->assertSessionHasNoErrors();
+        $this->assertSame($antes, Etapa::query()->enOrden()->pluck('nombre')->all());
+    }
+
+    public function test_entrega_el_codigo_del_chat_y_las_casillas_de_correo()
+    {
+        $this->actingAs($this->admin);
+        DireccionCorreo::create(['direccion' => 'hola@fynup.cl']);
+
+        $this->getJson('/bienvenida/canales')
+            ->assertOk()
+            ->assertJsonPath('widget.script', url('/widget.js'))
+            ->assertJsonPath('direcciones.0.direccion', 'hola@fynup.cl')
+            ->assertJsonCount(1, 'direcciones');
+
+        $this->actingAs($this->agente)->getJson('/bienvenida/canales')->assertForbidden();
     }
 }

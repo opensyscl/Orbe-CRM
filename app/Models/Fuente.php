@@ -63,13 +63,17 @@ class Fuente extends Model
         return $this->hasMany(FichaCampo::class);
     }
 
-    /** Lo que sabe el agente: la ficha con valor y el texto de los documentos leídos, hasta `$tope` caracteres. */
-    public static function paraElAgente(int $tope = 12000): string
+    /**
+     * Lo que sabe el agente: la ficha con valor y el texto de los documentos leídos, hasta `$tope` caracteres. Con un
+     * `Agente`, sólo los documentos de las carpetas que lee.
+     */
+    public static function paraElAgente(int $tope = 12000, ?Agente $agente = null): string
     {
         $ficha = FichaCampo::query()->whereNotNull('valor')->orderBy('id')->get()
             ->map(fn (FichaCampo $c) => "- {$c->etiqueta}: {$c->valor}")->implode("\n");
 
         $documentos = self::query()->where('estado', self::PROCESADA)->whereNotNull('contenido')->where('contenido', '!=', '')
+            ->when($agente, fn ($q) => $q->whereIn('carpeta_id', CarpetaDeConocimiento::queLee($agente)))
             ->latest('updated_at')->get(['nombre', 'contenido'])
             ->map(fn (self $f) => "## {$f->nombre}\n".trim((string) $f->contenido))->implode("\n\n");
 

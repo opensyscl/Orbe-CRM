@@ -1,0 +1,2 @@
+import {writeFileSync} from 'node:fs';import {toSvg} from './packages/core/src/api.js';import briefcase from './packages/core/src/icons/briefcase.js';import calendar from './packages/core/src/icons/calendar.js';import notebook from './packages/core/src/icons/notebook.js';
+for(const [icon,title,color] of [[briefcase,'Abrir un negocio','#3F7F62'],[calendar,'Agendar una reunión','#4686B4'],[notebook,'Dejar una nota interna','#8652B6']]) writeFileSync(new URL(`./svg/accion-${icon.name}-color.svg`,import.meta.url),toSvg(icon,{size:96,color,title})+'\n');

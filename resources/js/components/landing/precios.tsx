@@ -1,3 +1,4 @@
+import { ZonaScroll } from '@/components/zona-scroll';
 import { CheckmarkCircle02Icon, Coffee02Icon, MinusSignIcon, Rocket01Icon, Target02Icon, UserGroupIcon } from '@/lib/iconos';
 import { cn } from '@/lib/utils';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
@@ -241,7 +242,7 @@ export function SeccionPrecios({ registro, precios }: { registro: boolean; preci
                 </div>
 
                 {/* La tabla completa, para comparar fila por fila. */}
-                <div className="border-border overflow-x-auto border-t">
+                <ZonaScroll horizontal etiqueta="Comparación de los planes" className="border-border flex-none border-t!">
                     <table className="w-full min-w-[760px] border-collapse text-[15px]">
                         <caption className="sr-only">Comparación de los planes</caption>
                         <thead>
@@ -316,7 +317,7 @@ export function SeccionPrecios({ registro, precios }: { registro: boolean; preci
                             ))}
                         </tbody>
                     </table>
-                </div>
+                </ZonaScroll>
                 <p className="text-muted-foreground px-6 py-5 text-[13px] md:px-10">
                     Precios en pesos chilenos, IVA incluido. El plan anual se paga por adelantado.
                 </p>

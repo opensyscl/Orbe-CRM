@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 // Ajustes > Canales > Correo electrónico: las direcciones de soporte, el remitente de los correos
-// que manda nuevo-crm y los avisos por correo de cada persona.
+// que manda Orbe CRM y los avisos por correo de cada persona.
 class CorreoController extends Controller
 {
     /** @return array<string, mixed> Lo que muestra la página del canal. */

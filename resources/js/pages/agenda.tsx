@@ -6,6 +6,7 @@ import { MiniCalendario } from '@/components/agenda/mini-calendario';
 import { VistaHoras } from '@/components/agenda/vista-horas';
 import { VistaMes } from '@/components/agenda/vista-mes';
 import { HanamiZona } from '@/components/hanami-zona';
+import { ZonaScroll } from '@/components/zona-scroll';
 import { useAgendaEnVivo } from '@/hooks/use-agenda-en-vivo';
 import AppLayout from '@/layouts/app-layout';
 import { ArrowLeft01Icon, ArrowRight01Icon, Tick02Icon } from '@/lib/iconos';
@@ -103,66 +104,67 @@ export default function Agenda({ todos, vista, fecha, calendario, pendientes, he
         <AppLayout>
             <Head title="Agenda" />
             <HanamiZona className="flex h-full min-h-0">
-                <aside
-                    aria-label="Calendarios"
-                    className="border-border hidden w-[272px] shrink-0 flex-col gap-6 overflow-y-auto border-r p-5 lg:flex"
-                >
-                    <MiniCalendario
-                        fecha={fecha}
-                        semana={vista === 'semana'}
-                        onElegir={(d) => ir({ fecha: d, vista: vista === 'lista' ? 'semana' : vista })}
-                    />
+                <aside aria-label="Calendarios" className="border-border hidden w-[272px] shrink-0 flex-col border-r lg:flex">
+                    <ZonaScroll etiqueta="Panel de la agenda">
+                        <div className="flex flex-col gap-6 p-5">
+                            <MiniCalendario
+                                fecha={fecha}
+                                semana={vista === 'semana'}
+                                onElegir={(d) => ir({ fecha: d, vista: vista === 'lista' ? 'semana' : vista })}
+                            />
 
-                    <section aria-label="Tipos" className="border-border border-t pt-5">
-                        <h2 className="text-sm font-semibold">Tipos</h2>
-                        <ul className="mt-3 grid gap-1">
-                            {tipos.map((t) => (
-                                <li key={t.value}>
-                                    <label className="hover:bg-muted -mx-2 flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm">
-                                        <Checkbox
-                                            aria-label={`Mostrar ${t.label}`}
-                                            checked={!ocultos.includes(t.value)}
-                                            onCheckedChange={() => alternar(t.value)}
-                                            className={cn(
-                                                'border-input text-background grid size-[18px]! min-w-0! place-items-center rounded-[5px]! border p-0!',
-                                                COLOR_TIPO[t.value].marcado,
-                                            )}
-                                        >
-                                            <CheckboxIndicator>
-                                                <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} aria-hidden="true" />
-                                            </CheckboxIndicator>
-                                        </Checkbox>
-                                        <span className="flex-1">{t.label}</span>
-                                        <span aria-hidden className={cn('size-2 rounded-full', COLOR_TIPO[t.value].punto)} />
-                                    </label>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
+                            <section aria-label="Tipos" className="border-border border-t pt-5">
+                                <h2 className="text-sm font-semibold">Tipos</h2>
+                                <ul className="mt-3 grid gap-1">
+                                    {tipos.map((t) => (
+                                        <li key={t.value}>
+                                            <label className="hover:bg-muted -mx-2 flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm">
+                                                <Checkbox
+                                                    aria-label={`Mostrar ${t.label}`}
+                                                    checked={!ocultos.includes(t.value)}
+                                                    onCheckedChange={() => alternar(t.value)}
+                                                    className={cn(
+                                                        'border-input text-background grid size-[18px]! min-w-0! place-items-center rounded-[5px]! border p-0!',
+                                                        COLOR_TIPO[t.value].marcado,
+                                                    )}
+                                                >
+                                                    <CheckboxIndicator>
+                                                        <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={3} aria-hidden="true" />
+                                                    </CheckboxIndicator>
+                                                </Checkbox>
+                                                <span className="flex-1">{t.label}</span>
+                                                <span aria-hidden className={cn('size-2 rounded-full', COLOR_TIPO[t.value].punto)} />
+                                            </label>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
 
-                    <section aria-label="De quién" className="border-border border-t pt-5">
-                        <h2 className="text-sm font-semibold">De quién</h2>
-                        <SegmentedControl
-                            aria-label="De quién"
-                            value={todos ? 'todos' : 'mios'}
-                            onValueChange={(v) => v && ir({ todos: v === 'todos' })}
-                            className="mt-3 w-full"
-                        >
-                            <SegmentedControlIndicator />
-                            <SegmentedControlItem value="mios" className="flex-1">
-                                Mías
-                            </SegmentedControlItem>
-                            <SegmentedControlItem value="todos" className="flex-1">
-                                De todos
-                            </SegmentedControlItem>
-                        </SegmentedControl>
-                    </section>
+                            <section aria-label="De quién" className="border-border border-t pt-5">
+                                <h2 className="text-sm font-semibold">De quién</h2>
+                                <SegmentedControl
+                                    aria-label="De quién"
+                                    value={todos ? 'todos' : 'mios'}
+                                    onValueChange={(v) => v && ir({ todos: v === 'todos' })}
+                                    className="mt-3 w-full"
+                                >
+                                    <SegmentedControlIndicator />
+                                    <SegmentedControlItem value="mios" className="flex-1">
+                                        Mías
+                                    </SegmentedControlItem>
+                                    <SegmentedControlItem value="todos" className="flex-1">
+                                        De todos
+                                    </SegmentedControlItem>
+                                </SegmentedControl>
+                            </section>
 
-                    <PanelGoogle google={google} />
-                    <HorarioAgente key={JSON.stringify(horario)} horario={horario} />
+                            <PanelGoogle google={google} />
+                            <HorarioAgente key={JSON.stringify(horario)} horario={horario} />
+                        </div>
+                    </ZonaScroll>
                 </aside>
 
-                <main className="flex min-w-0 flex-1 flex-col">
+                <main className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <header className="border-border flex flex-wrap items-center gap-3 border-b px-5 py-4 md:px-6">
                         <h1 className="text-2xl font-bold tracking-tight first-letter:uppercase md:text-[28px]">{encabezado}</h1>
                         {vista !== 'lista' && (
@@ -232,50 +234,52 @@ function Lista({ pendientes, hechas, todos }: { pendientes: Actividad[]; hechas:
     const ahora = new Date();
 
     return (
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-16 md:px-6">
-            <div className="mx-auto max-w-[760px]">
-                <section aria-label="Agendar" className="border-border bg-card mt-6 rounded-3xl border p-4">
-                    <NuevaActividad />
-                </section>
+        <ZonaScroll etiqueta="Lista de actividades">
+            <div className="px-5 pb-16 md:px-6">
+                <div className="mx-auto max-w-[760px]">
+                    <section aria-label="Agendar" className="border-border bg-card mt-6 rounded-3xl border p-4">
+                        <NuevaActividad />
+                    </section>
 
-                {pendientes.length === 0 && (
-                    <p className="text-muted-foreground mt-10 text-center text-sm">
-                        No tienes nada pendiente. Agenda algo arriba o desde un negocio.
-                    </p>
-                )}
+                    {pendientes.length === 0 && (
+                        <p className="text-muted-foreground mt-10 text-center text-sm">
+                            No tienes nada pendiente. Agenda algo arriba o desde un negocio.
+                        </p>
+                    )}
 
-                {GRUPOS.map((g) => {
-                    const deEste = pendientes.filter((a) => grupoDe(a.vence, ahora) === g.id);
-                    if (deEste.length === 0) return null;
-                    return (
-                        <section key={g.id} aria-label={g.titulo} className="mt-8">
-                            <h2 className={g.id === 'atrasadas' ? 'text-danger text-sm font-semibold' : 'text-sm font-semibold'}>
-                                {g.titulo} <span className="text-muted-foreground font-normal">{deEste.length}</span>
-                            </h2>
+                    {GRUPOS.map((g) => {
+                        const deEste = pendientes.filter((a) => grupoDe(a.vence, ahora) === g.id);
+                        if (deEste.length === 0) return null;
+                        return (
+                            <section key={g.id} aria-label={g.titulo} className="mt-8">
+                                <h2 className={g.id === 'atrasadas' ? 'text-danger text-sm font-semibold' : 'text-sm font-semibold'}>
+                                    {g.titulo} <span className="text-muted-foreground font-normal">{deEste.length}</span>
+                                </h2>
+                                <ul className="divide-border mt-2 divide-y">
+                                    <AnimatePresence initial={false}>
+                                        {deEste.map((a) => (
+                                            <FilaActividad key={a.id} actividad={a} mostrarResponsable={todos} />
+                                        ))}
+                                    </AnimatePresence>
+                                </ul>
+                            </section>
+                        );
+                    })}
+
+                    {hechas.length > 0 && (
+                        <section aria-label="Hechas" className="mt-10">
+                            <h2 className="text-muted-foreground text-sm font-semibold">Hechas en los últimos 7 días</h2>
                             <ul className="divide-border mt-2 divide-y">
                                 <AnimatePresence initial={false}>
-                                    {deEste.map((a) => (
+                                    {hechas.map((a) => (
                                         <FilaActividad key={a.id} actividad={a} mostrarResponsable={todos} />
                                     ))}
                                 </AnimatePresence>
                             </ul>
                         </section>
-                    );
-                })}
-
-                {hechas.length > 0 && (
-                    <section aria-label="Hechas" className="mt-10">
-                        <h2 className="text-muted-foreground text-sm font-semibold">Hechas en los últimos 7 días</h2>
-                        <ul className="divide-border mt-2 divide-y">
-                            <AnimatePresence initial={false}>
-                                {hechas.map((a) => (
-                                    <FilaActividad key={a.id} actividad={a} mostrarResponsable={todos} />
-                                ))}
-                            </AnimatePresence>
-                        </ul>
-                    </section>
-                )}
+                    )}
+                </div>
             </div>
-        </div>
+        </ZonaScroll>
     );
 }

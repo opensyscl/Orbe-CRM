@@ -58,7 +58,7 @@ export function PasoPreparando({ sitio, alTerminar }: { sitio: string | null; al
     return (
         <div className="grid gap-6 px-8 py-8">
             <div className="grid gap-1">
-                <DialogTitle className="text-[22px] leading-tight font-semibold tracking-tight text-balance">Preparando tu nuevo-crm</DialogTitle>
+                <DialogTitle className="text-[22px] leading-tight font-semibold tracking-tight text-balance">Preparando tu Orbe CRM</DialogTitle>
                 <DialogDescription className="text-muted-foreground text-sm text-pretty">
                     Toma unos segundos. No cierres esta ventana.
                 </DialogDescription>

@@ -103,7 +103,7 @@ export default function Canal({
                             <div className="grid gap-1">
                                 <h3 className="text-sm font-semibold">Qué necesitas para conectarlo</h3>
                                 <p className="text-muted-foreground text-[13px]">
-                                    La conexión con {canal.nombre} todavía no está hecha en nuevo-crm. Cuando lo esté, se conecta desde aquí con esto:
+                                    La conexión con {canal.nombre} todavía no está hecha en Orbe CRM. Cuando lo esté, se conecta desde aquí con esto:
                                 </p>
                             </div>
                             <ol className="grid gap-2.5">

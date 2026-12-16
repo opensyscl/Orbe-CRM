@@ -1,0 +1,2 @@
+import{OL as o,at as s,f,rr as l,clamp01 as n,rattle as g}from"../../kit.js";const a=l(-13.6,-1.4,27.2,2.8,1.4);var i={name:"off",tags:["off","disabled","disable","mute","slash","none"],svg:t=>`<g data-n="kbS" transform="translate(15.5 12.5) rotate(45)">
+    <g filter="${t.sh}"><g filter="${t.hi}"><path d="${a}" fill="${t.upS}"/></g></g><path d="${a}" ${o}/></g>`,target:t=>({o:t?1:0}),draw(t,r){const e=n(t.o);s(r.kbS,{transform:`translate(15.5 12.5) rotate(${f(45+g(e,7,3))})`})}};export{i as default};

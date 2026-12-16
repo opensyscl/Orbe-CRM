@@ -22,7 +22,7 @@ export function useBandejaEnVivo(yo: number) {
             if (espera.current !== null) window.clearTimeout(espera.current);
             espera.current = window.setTimeout(() => {
                 espera.current = null;
-                router.reload({ only: ['conversaciones', 'siguiente', 'conteos', 'conversacion'] });
+                router.reload({ only: ['conversaciones', 'siguiente', 'conteos', 'porEstado', 'cuantasArchivadas', 'conversacion'] });
             }, 150);
         },
         [yo],

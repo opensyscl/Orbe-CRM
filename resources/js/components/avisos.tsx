@@ -24,7 +24,7 @@ const ICONO: Record<EstadoAviso, IconSvgElement> = {
 };
 
 function useAncho() {
-    const medir = () => Math.min(360, window.innerWidth - 24);
+    const medir = () => Math.min(320, window.innerWidth - 24);
     const [ancho, setAncho] = useState(medir);
     useEffect(() => {
         const alCambiar = () => setAncho(medir());
@@ -76,9 +76,10 @@ function Isla({ aviso: a, ancho }: { aviso: Aviso; ancho: number }) {
     const anchoCabeza = useMedida(refCabeza, 'ancho', a.version);
     const altoCuerpo = useMedida(refCuerpo, 'alto', a.version);
 
-    const anchoPildora = Math.min(ancho, Math.max(ALTO, anchoCabeza));
-    const xPildora = (ancho - anchoPildora) / 2;
     const abre = conCuerpo && !cargando && (abierto || encima);
+    // Abierta, la pastilla se estira a todo el ancho: queda una sola tarjeta, sin cuello entre título y cuerpo.
+    const anchoPildora = abre ? ancho : Math.min(ancho, Math.max(ALTO, anchoCabeza));
+    const xPildora = (ancho - anchoPildora) / 2;
     const altoTotal = ALTO + altoCuerpo;
 
     // Piloto automático: se abre al tiro y se recoge 2 s antes de irse. Cada versión (cargando → listo) parte de nuevo.
@@ -149,10 +150,10 @@ function Isla({ aviso: a, ancho }: { aviso: Aviso; ancho: number }) {
                         rx={RADIO}
                         ry={RADIO}
                         x={0}
-                        y={ALTO}
                         width={ancho}
                         initial={false}
-                        animate={{ height: abre ? altoCuerpo : 0, opacity: abre ? 1 : 0 }}
+                        // Abierto cubre también la pastilla: si sólo se tocaran, el filtro dejaría una muesca en la unión.
+                        animate={{ y: abre ? 0 : ALTO, height: abre ? altoTotal : 0, opacity: abre ? 1 : 0 }}
                         transition={abre ? RESORTE : SIN_REBOTE}
                     />
                 </g>
@@ -194,12 +195,12 @@ function Isla({ aviso: a, ancho }: { aviso: Aviso; ancho: number }) {
                     initial={false}
                     animate={{ opacity: abre ? 1 : 0, y: abre ? 0 : -4, scale: abre ? 1 : 0.97 }}
                     transition={abre ? { ...RESORTE, delay: 0.06 } : { duration: 0.12 }}
-                    className="absolute inset-x-0 grid origin-top gap-3 px-4 pt-1.5 pb-4"
+                    className="absolute inset-x-0 grid origin-top justify-items-center gap-3 px-5 pt-1 pb-3.5 text-center"
                     style={{ top: ALTO, pointerEvents: abre ? 'auto' : 'none' }}
                     aria-hidden={!abre}
                 >
-                    {a.descripcion && <div className="aviso-descripcion text-[13px] leading-snug text-pretty">{a.descripcion}</div>}
-                    <div className="flex items-center gap-2">
+                    {a.descripcion && <div className="aviso-descripcion text-[13px] leading-snug text-balance">{a.descripcion}</div>}
+                    <div className="flex items-center justify-center gap-1.5">
                         {a.accion && (
                             <button
                                 type="button"
@@ -217,9 +218,9 @@ function Isla({ aviso: a, ancho }: { aviso: Aviso; ancho: number }) {
                             type="button"
                             tabIndex={abre ? 0 : -1}
                             onClick={() => aviso.cerrar(a.id)}
-                            className="aviso-cerrar ml-auto inline-flex h-8 items-center rounded-full px-3 text-[13px] font-medium transition-[scale] duration-150 active:scale-[0.97]"
+                            className="aviso-cerrar inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-semibold transition-[scale,background-color] duration-150 active:scale-[0.97]"
                         >
-                            Cerrar aviso
+                            {a.accion ? 'Ahora no' : 'Entendido'}
                         </button>
                     </div>
                 </motion.div>
@@ -228,7 +229,10 @@ function Isla({ aviso: a, ancho }: { aviso: Aviso; ancho: number }) {
     );
 }
 
-/** Los mensajes de `->with('estado', …)` del servidor llegan como aviso de éxito. */
+/**
+ * Los mensajes de `->with('estado', …)` del servidor llegan como aviso de éxito; `->with('aviso', [estado, titulo,
+ * descripcion])` elige el tono y trae el detalle.
+ */
 function useMensajesDelServidor() {
     useEffect(() => {
         // Una recarga parcial (`only`) mezcla sus props con las de antes: traería de nuevo el último mensaje.
@@ -237,8 +241,10 @@ function useMensajesDelServidor() {
             parcial = e.detail.visit.only.length > 0;
         });
         const alLlegar = router.on('success', (e) => {
-            const estado = (e.detail.page.props as unknown as Partial<SharedData>).flash?.estado;
-            if (estado && !parcial) aviso.exito({ titulo: estado });
+            const flash = (e.detail.page.props as unknown as Partial<SharedData>).flash;
+            if (parcial || !flash) return;
+            if (flash.aviso) aviso[flash.aviso.estado]({ titulo: flash.aviso.titulo, descripcion: flash.aviso.descripcion });
+            else if (flash.estado) aviso.exito({ titulo: flash.estado });
         });
         return () => {
             alPartir();

@@ -73,7 +73,7 @@ function Portada() {
                 </h2>
                 <p className="text-muted-foreground text-sm text-pretty">
                     Los correos que llegan a tu dirección de soporte entran como conversaciones, junto a WhatsApp y el chat en vivo. Respondes desde
-                    nuevo-crm con la misma ficha y el mismo historial.
+                    Orbe CRM con la misma ficha y el mismo historial.
                 </p>
             </div>
             <img
@@ -312,7 +312,7 @@ function RemitenteForm({ remitente, puedeEditar }: { remitente: DatosCorreo['rem
             <div className="grid gap-1">
                 <h3 className="text-base font-semibold">Remitente</h3>
                 <p className="text-muted-foreground text-[13px] text-pretty">
-                    Cómo firman los correos que manda nuevo-crm (los avisos al equipo, por ahora). Si alguien responde, la respuesta va a la dirección
+                    Cómo firman los correos que manda Orbe CRM (los avisos al equipo, por ahora). Si alguien responde, la respuesta va a la dirección
                     que pongas aquí.
                 </p>
             </div>

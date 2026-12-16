@@ -5,7 +5,7 @@ namespace App\Notifications;
 use App\Models\Ajuste;
 use Illuminate\Notifications\Messages\MailMessage;
 
-/** El nombre y la dirección de respuesta de los correos que manda nuevo-crm (Ajustes > Canales > Correo). */
+/** El nombre y la dirección de respuesta de los correos que manda Orbe CRM (Ajustes > Canales > Correo). */
 class Remitente
 {
     public const AJUSTE = 'correo.remitente';

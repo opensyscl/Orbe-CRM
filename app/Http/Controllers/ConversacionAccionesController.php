@@ -12,12 +12,16 @@ use App\Http\Requests\Conversaciones\CambiarDatosRequest;
 use App\Http\Requests\Conversaciones\CambiarEstadoRequest;
 use App\Http\Requests\Conversaciones\EnviarMensajeRequest;
 use App\Http\Requests\Conversaciones\MarcarLeidaRequest;
+use App\Jobs\ContestarConAgente;
+use App\Models\Agente;
 use App\Models\Conversacion;
 use App\Models\Mensaje;
 use App\Models\User;
 use App\Notifications\ConversacionAsignada;
 use App\Notifications\MencionEnNota;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 
 class ConversacionAccionesController extends Controller
@@ -30,11 +34,13 @@ class ConversacionAccionesController extends Controller
             'autor' => AutorMensaje::Agente,
             'user_id' => $request->user()?->id,
             'cuerpo' => $request->string('cuerpo')->trim()->toString(),
+            'adjuntos' => $this->guardarAdjuntos($request, $conversacion),
             'privado' => $privado,
         ]);
 
         if (! $privado) {
-            $conversacion->update(['ultimo_mensaje_at' => now()]);
+            // Si contesta una persona, el agente IA se calla hasta que la devuelvan con «Volver a IA».
+            $conversacion->update(['ultimo_mensaje_at' => now(), 'bot_pausado' => true]);
         } else {
             $mencionados = Mensaje::mencionesEn($mensaje->cuerpo, User::query()->whereKeyNot($request->user()?->id)->get());
             $mensaje->mencionados()->sync($mencionados);
@@ -79,6 +85,25 @@ class ConversacionAccionesController extends Controller
         return back();
     }
 
+    /** Qué agente IA contesta ésta (null, el de su canal) y si está en pausa porque contesta una persona. */
+    public function cambiarAgenteIa(Request $request, Conversacion $conversacion): RedirectResponse
+    {
+        $datos = $request->validate([
+            'agente_ia_id' => ['present', 'nullable', 'integer', fn ($campo, $valor, $falla) => $valor === null || Agente::query()->whereKey($valor)->exists() ?: $falla('Ese agente no existe.')],
+            'bot_pausado' => ['required', 'boolean'],
+        ]);
+        $conversacion->update($datos);
+        BandejaCambio::dispatch($conversacion->id, 'datos', $request->user()?->id);
+
+        // Al volver a IA, si lo último lo escribió el cliente, el agente lo contesta.
+        $ultimo = $conversacion->mensajes()->where('privado', false)->latest('id')->first();
+        if (! $conversacion->bot_pausado && $ultimo?->autor === AutorMensaje::Contacto) {
+            ContestarConAgente::siCorresponde($conversacion, $ultimo);
+        }
+
+        return back();
+    }
+
     public function cambiarDatos(CambiarDatosRequest $request, Conversacion $conversacion): RedirectResponse
     {
         $conversacion->update($request->validated());
@@ -92,6 +117,17 @@ class ConversacionAccionesController extends Controller
      * Leída deja el contador en cero; no leída deja al menos uno. Sin leer se vuelve a la lista: si se quedara en la
      * conversación, abrirla la marcaría leída otra vez.
      */
+    /** Archivar la saca de la bandeja sin cambiarle el estado; vuelve sola cuando el cliente escribe. */
+    public function archivar(Request $request, Conversacion $conversacion): RedirectResponse
+    {
+        $archivada = $request->validate(['archivada' => ['required', 'boolean']])['archivada'];
+        $conversacion->update(['archivada_at' => $archivada ? ($conversacion->archivada_at ?? now()) : null]);
+
+        BandejaCambio::dispatch($conversacion->id, 'datos', $request->user()?->id);
+
+        return back();
+    }
+
     public function marcarLeida(MarcarLeidaRequest $request, Conversacion $conversacion): RedirectResponse
     {
         $leida = $request->boolean('leida');
@@ -100,5 +136,43 @@ class ConversacionAccionesController extends Controller
         BandejaCambio::dispatch($conversacion->id, 'datos', $request->user()?->id);
 
         return $leida ? back() : redirect($request->validated('volver') ?? route('conversaciones.index'));
+    }
+
+    /**
+     * Guarda en el disco público los archivos y la nota de voz que vienen con el mensaje.
+     *
+     * @return list<array{tipo: string, nombre: string, mime: string, bytes: int, ruta: string, segundos?: int|null, muestras?: list<float>|null}>|null
+     */
+    private function guardarAdjuntos(EnviarMensajeRequest $request, Conversacion $conversacion): ?array
+    {
+        $carpeta = "adjuntos/{$conversacion->empresa_id}/{$conversacion->id}";
+        $adjuntos = [];
+
+        foreach ($request->file('archivos', []) as $archivo) {
+            /** @var UploadedFile $archivo */
+            $mime = $archivo->getMimeType() ?? 'application/octet-stream';
+            $adjuntos[] = [
+                'tipo' => str_starts_with($mime, 'image/') ? 'imagen' : 'archivo',
+                'nombre' => $archivo->getClientOriginalName(),
+                'mime' => $mime,
+                'bytes' => $archivo->getSize(),
+                'ruta' => (string) $archivo->store($carpeta, 'public'),
+            ];
+        }
+
+        $audio = $request->file('audio');
+        if ($audio instanceof UploadedFile) {
+            $adjuntos[] = [
+                'tipo' => 'audio',
+                'nombre' => 'Nota de voz',
+                'mime' => $audio->getClientMimeType(),
+                'bytes' => $audio->getSize(),
+                'ruta' => (string) $audio->store($carpeta, 'public'),
+                'segundos' => $request->integer('segundos') ?: null,
+                'muestras' => array_map('floatval', (array) $request->input('muestras', [])) ?: null,
+            ];
+        }
+
+        return $adjuntos ?: null;
     }
 }

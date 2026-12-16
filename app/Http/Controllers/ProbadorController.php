@@ -6,6 +6,7 @@ use App\Enums\AutorMensaje;
 use App\Enums\Canal;
 use App\Enums\EstadoConversacion;
 use App\Events\BandejaCambio;
+use App\Jobs\ContestarConAgente;
 use App\Models\Contacto;
 use App\Models\Conversacion;
 use App\Models\Mensaje;
@@ -15,6 +16,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * El probador: se escribe como un cliente inventado (nombre y teléfono al azar) y el mensaje entra
@@ -24,6 +27,14 @@ use Illuminate\Validation\Rule;
 class ProbadorController extends Controller
 {
     public const ORIGEN = 'probador';
+
+    /** El probador solo, en una pestaña aparte del navegador. */
+    public function pagina(): Response
+    {
+        $this->permitido();
+
+        return Inertia::render('probador');
+    }
 
     public function estado(Request $request): JsonResponse
     {
@@ -57,7 +68,8 @@ class ProbadorController extends Controller
         $conversacion = isset($datos['conversacion_id']) ? $this->delProbador((int) $datos['conversacion_id']) : null;
         abort_if(isset($datos['conversacion_id']) && $conversacion === null, 404);
 
-        DB::transaction(function () use (&$conversacion, $canal, $datos, $cuerpo) {
+        $mensaje = null;
+        DB::transaction(function () use (&$conversacion, &$mensaje, $canal, $datos, $cuerpo) {
             if ($conversacion === null) {
                 $contacto = Contacto::create([
                     'nombre' => $datos['persona']['nombre'],
@@ -72,7 +84,7 @@ class ProbadorController extends Controller
                 ]);
             }
 
-            $conversacion->mensajes()->create(['autor' => AutorMensaje::Contacto, 'cuerpo' => $cuerpo, 'privado' => false]);
+            $mensaje = $conversacion->mensajes()->create(['autor' => AutorMensaje::Contacto, 'cuerpo' => $cuerpo, 'privado' => false]);
             $conversacion->update([
                 'estado' => EstadoConversacion::Abierta,
                 'resuelta_at' => null,
@@ -82,7 +94,9 @@ class ProbadorController extends Controller
         });
 
         /** @var Conversacion $conversacion */
+        /** @var Mensaje $mensaje */
         BandejaCambio::dispatch($conversacion->id, 'mensaje');
+        ContestarConAgente::siCorresponde($conversacion, $mensaje);
 
         return response()->json($this->estadoDe($canal, $conversacion->fresh()), 201);
     }
@@ -98,6 +112,8 @@ class ProbadorController extends Controller
                 'estado' => $conversacion->estado->value,
                 'contacto' => ['id' => $conversacion->contacto->id, 'nombre' => $conversacion->contacto->nombre],
                 'agente' => $conversacion->agente?->name,
+                'piensa' => $conversacion->botPensando(),
+                'sinRespuesta' => $conversacion->porQueNoContesta(),
                 'mensajes' => $conversacion->mensajes()
                     ->where('privado', false)
                     ->with('usuario')

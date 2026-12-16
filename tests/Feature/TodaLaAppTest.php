@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Rol;
+use App\Models\Agente;
 use App\Models\CarpetaDeConocimiento;
 use App\Models\Contacto;
 use App\Models\Conversacion;
@@ -65,6 +66,7 @@ class TodaLaAppTest extends TestCase
         $carpeta = CarpetaDeConocimiento::create(['nombre' => 'Políticas']);
         $fuente = Fuente::create(['carpeta_id' => $carpeta->id, 'formato' => 'escrito', 'nombre' => 'Cambios', 'contenido' => 'Hay 30 días.', 'estado' => Fuente::PROCESADA]);
         $factura = Facturador::emitir($empresa, 'Plan Empresa', 150000);
+        $agente = Agente::query()->create([...Agente::desdePlantilla('recepcion'), 'nombre' => 'Recepción']);
 
         $this->valores = [
             'contacto' => $contacto->id,
@@ -72,6 +74,7 @@ class TodaLaAppTest extends TestCase
             'negocio' => $negocio->id,
             'fuente' => $fuente->id,
             'factura' => $factura->id,
+            'agente' => $agente->id,
             'empresa' => $empresa->id,
             'canal' => 'whatsapp',
             'token' => 'token-de-prueba',

@@ -185,4 +185,38 @@ class ConversacionesTest extends TestCase
     {
         $this->getJson('/conversaciones/lista?pagina=2')->assertUnauthorized();
     }
+
+    public function test_archivar_la_saca_de_la_bandeja_y_vuelve_cuando_el_cliente_escribe()
+    {
+        $yo = User::factory()->create();
+        $c = Conversacion::factory()->create(['user_id' => $yo->id, 'estado' => EstadoConversacion::Resuelta]);
+        Conversacion::factory()->create(['user_id' => $yo->id]);
+        $this->actingAs($yo);
+
+        $this->patch("/conversaciones/{$c->id}/archivar", ['archivada' => true])->assertRedirect();
+        $this->assertNotNull($c->fresh()?->archivada_at);
+        $this->assertSame(EstadoConversacion::Resuelta, $c->fresh()?->estado);
+
+        $this->get('/conversaciones?pestana=todas&estado=resuelta')->assertInertia(fn (Assert $page) => $page
+            ->has('conversaciones', 0)
+            ->where('cuantasArchivadas', 1)
+        );
+        $this->get('/conversaciones?pestana=todas&archivadas=1')->assertInertia(fn (Assert $page) => $page
+            ->where('filtros.archivadas', true)
+            ->has('conversaciones', 1)
+            ->where('conversaciones.0.archivada', true)
+        );
+
+        $c->mensajes()->create(['autor' => AutorMensaje::Contacto, 'cuerpo' => 'Hola de nuevo', 'privado' => false]);
+        $this->assertNull($c->fresh()?->archivada_at);
+        $this->get('/conversaciones?pestana=todas&archivadas=1')->assertInertia(fn (Assert $page) => $page->has('conversaciones', 0));
+    }
+
+    public function test_sacar_de_archivadas()
+    {
+        $c = Conversacion::factory()->create(['archivada_at' => now()]);
+
+        $this->actingAs(User::factory()->create())->patch("/conversaciones/{$c->id}/archivar", ['archivada' => false])->assertRedirect();
+        $this->assertNull($c->fresh()?->archivada_at);
+    }
 }

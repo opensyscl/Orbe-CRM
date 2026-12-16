@@ -1,4 +1,5 @@
 import { type Actividad, type TipoActividad } from '@/types/agenda';
+import type React from 'react';
 
 /** Color de cada tipo: fondo suave, raya y punto del filtro. Todo con tokens. */
 export const COLOR_TIPO: Record<TipoActividad, { fondo: string; punto: string; borde: string; marcado: string }> = {
@@ -28,10 +29,22 @@ export const COLOR_TIPO: Record<TipoActividad, { fondo: string; punto: string; b
     },
 };
 
-/** Los eventos de Google Calendar: neutros, para que se lean como «ocupado» y no como algo propio. */
-export const FONDO_GOOGLE = 'bg-muted hover:bg-muted/70 border-l-2 border-foreground/25';
-/** El fondo de un bloque según sea actividad o evento de Google. */
-export const fondoDe = (a: Actividad) => (a.google !== undefined ? FONDO_GOOGLE : COLOR_TIPO[a.tipo].fondo);
+/** El token del tono de cada tipo, para los chips de evento (`.chip-evento` en app.css). */
+const TONO_TIPO: Record<TipoActividad, string> = { llamada: 'info', reunion: 'purple', seguimiento: 'success', tarea: 'warning' };
+
+export type EstadoChip = 'agendada' | 'ahora' | 'hecha' | 'google';
+
+/** Cómo va un evento: hecho, pasando ahora, de Google o sólo agendado. Decide el ícono de la hora y el tono. */
+export function estadoChip(a: Actividad, ahora: Date): EstadoChip {
+    if (a.google !== undefined) return 'google';
+    if (a.hecha !== null) return 'hecha';
+    const ini = new Date(a.vence).getTime();
+    const fin = new Date(a.termina).getTime();
+    return ini <= ahora.getTime() && ahora.getTime() < fin ? 'ahora' : 'agendada';
+}
+
+/** Las variables del chip: el tono del tipo (los de Google y los hechos se apagan en el CSS). */
+export const tonoChip = (a: Actividad) => ({ '--chip-tono': `var(--${TONO_TIPO[a.tipo] ?? 'info'})` }) as React.CSSProperties;
 
 export const ALTO_HORA = 64;
 export const PASO = 15;

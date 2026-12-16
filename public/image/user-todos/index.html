@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iconos de usuario</title>
+<style>
+:root{--ink:#0f3b2c;--muted:#617469;--border:#dfe5e0;--surface:#fff;--background:#fff6de}*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--ink);font:16px system-ui,sans-serif}main{max-width:1280px;margin:48px auto;padding:0 24px}h1{font-size:clamp(30px,4vw,42px);margin-bottom:8px}p,small{color:var(--muted)}nav{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0}nav a{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:10px 16px;text-decoration:none}section{margin:48px 0}h2{font-size:24px}small{font-size:13px;font-weight:400}.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}article{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:20px 10px;text-align:center}article img{display:block;width:88px;height:88px;object-fit:contain;margin:8px auto 20px}h3{font-size:14px;min-height:34px;margin:14px 0}a{color:var(--ink);text-underline-offset:4px}article a{font-size:13px}.featured{display:flex;align-items:center;gap:30px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:24px}.featured img{width:160px;height:160px;object-fit:contain}.featured h2{margin:0}.featured p{max-width:500px}.pill{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:bold;color:var(--muted)}@media(max-width:950px){.grid{grid-template-columns:repeat(3,1fr)}}@media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr)}.featured{display:block}.featured img{width:120px;height:120px}}
+</style>
+<main><h1>Iconos de usuario</h1><p>Todos los estilos y colores juntos.</p>
+<nav><a href="#pro">Dos tonos pro</a><a href="#exploraciones">Exploraciones</a><a href="#verde">Colores Kubai</a></nav>
+<section id="pro" class="featured"><img src="dos-tonos-pro.png" alt="Usuario de dos tonos pro"><div><span class="pill">Nuevo</span><h2>Dos tonos pro</h2><p>Una versión en verde profundo y menta, con formas redondeadas y una silueta clara.</p><a href="dos-tonos-pro.png" download>Descargar PNG transparente</a></div></section>
+<section id="exploraciones"><h2>Exploraciones <small>PNG transparente</small></h2><div class="grid">
+<article><img src="../user-styles/geometrico.png" alt="Usuario geométrico"><h3>Geométrico</h3><a href="../user-styles/geometrico.png" download>Descargar PNG</a></article>
+<article><img src="../user-styles/mano.png" alt="Usuario a mano"><h3>A mano</h3><a href="../user-styles/mano.png" download>Descargar PNG</a></article>
+<article><img src="../user-styles/pixel.png" alt="Usuario retro píxel"><h3>Retro píxel</h3><a href="../user-styles/pixel.png" download>Descargar PNG</a></article>
+<article><img src="../user-styles/sticker.png" alt="Usuario sticker"><h3>Sticker</h3><a href="../user-styles/sticker.png" download>Descargar PNG</a></article>
+</div></section><div id="colores"></div></main>
+<script>
+const colors=[['verde','Verde','#0F3B2C'],['azul','Azul','#3979DE'],['violeta','Violeta','#8656CC'],['coral','Coral','#D96761'],['naranja','Naranja','#CF791F'],['turquesa','Turquesa','#168B87']];
+const styles=[['layered','Capas'],['duotone','Dos tonos'],['outline','Lineal'],['line-duo','Lineal de dos tonos'],['fill','Sólido'],['solid-tint','Contorno y relleno']];
+document.getElementById('colores').innerHTML=colors.map(([slug,label,hex])=>`<section id="${slug}"><h2>${label} <small>${hex} · SVG Kubai</small></h2><div class="grid">${styles.map(([style,name])=>{const url=`../user-icons/${slug}/${style}/user.svg`;return `<article><img src="${url}" alt="Usuario ${name}, ${label}"><h3>${name}</h3><a href="${url}" download="user-${style}-${slug}.svg">Descargar SVG</a></article>`}).join('')}</div></section>`).join('');
+</script></html>

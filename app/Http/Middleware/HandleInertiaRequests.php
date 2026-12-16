@@ -5,9 +5,11 @@ namespace App\Http\Middleware;
 use App\Enums\Rol;
 use App\Http\Controllers\BienvenidaController;
 use App\Models\Anuncio;
+use App\Models\User;
 use App\Support\EmpresaActual;
 use App\Support\Facturador;
 use App\Support\Plan;
+use App\Support\PorLeer;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -49,6 +51,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'probador' => (bool) config('app.probador') && $request->user() !== null,
+            // Lo que espera el agente antes de contestar (buffering), para mostrarlo en «Pensando…».
+            'agenteEspera' => (int) config('services.agente.espera') * 1000,
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),
@@ -56,7 +60,10 @@ class HandleInertiaRequests extends Middleware
                 'puede' => ['gestionarEquipo' => (bool) $request->user()?->can(Rol::PERMISO_EQUIPO)],
                 'superAdmin' => (bool) $request->user()?->super_admin,
             ],
-            'flash' => ['estado' => fn () => $request->session()->get('estado')],
+            'flash' => [
+                'estado' => fn () => $request->session()->get('estado'),
+                'aviso' => fn () => $request->session()->get('aviso'),
+            ],
             'bienvenida' => fn () => $empresa->hay() && BienvenidaController::pendiente($request),
             // La empresa de quien entra (sus canales en vivo) y su plan: la barra lateral marca lo que no incluye.
             'empresa' => fn () => $empresa->hay() ? $empresa->empresa()?->only(['id', 'nombre']) : null,
@@ -65,6 +72,8 @@ class HandleInertiaRequests extends Middleware
             'suplantando' => fn () => $request->hasSession() && $request->session()->has('suplantador_id') ? ['nombre' => $request->user()?->name] : null,
             // Facturas por pagar que vencen pronto o ya vencieron: la franja para pagar (sólo a quien gestiona el equipo).
             'deuda' => fn () => $empresa->hay() && $request->user()?->can(Rol::PERMISO_EQUIPO) ? Facturador::deuda((int) $empresa->id()) : null,
+            // Cuántas conversaciones tienen mensajes sin leer en cada lugar de la barra (Mi bandeja, Todas, Menciones, Sin atender, canales).
+            'porLeer' => fn () => $empresa->hay() && $request->user() instanceof User ? PorLeer::para($request->user()) : null,
             'anuncios' => fn () => $request->user() ? Anuncio::query()->visibles()->latest('id')->limit(3)->get(['id', 'titulo', 'cuerpo', 'tono', 'link']) : [],
         ]);
     }

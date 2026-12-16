@@ -33,13 +33,14 @@ class WidgetMensaje implements ShouldBroadcastNow
         return 'widget.mensaje';
     }
 
-    /** @return array{id: int, autor: string, cuerpo: string, at: string, nombre: string|null} */
+    /** @return array{id: int, autor: string, cuerpo: string, adjuntos: list<array<string, mixed>>, at: string, nombre: string|null} */
     public static function paraElVisitante(Mensaje $m): array
     {
         return [
             'id' => $m->id,
             'autor' => $m->autor->value,
             'cuerpo' => $m->cuerpo,
+            'adjuntos' => $m->adjuntosParaVer(),
             'at' => $m->created_at->toIso8601String(),
             'nombre' => $m->usuario?->name,
         ];

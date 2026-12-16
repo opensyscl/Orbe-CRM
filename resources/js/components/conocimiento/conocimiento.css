@@ -4,7 +4,7 @@
 .kb,
 .kb-modal,
 .kb-menu {
-    /* Los nombres de wasin-lite, sobre los tokens de nuevo-crm. */
+    /* Los nombres de wasin-lite, sobre los tokens de Orbe CRM. */
     --relay-accent: var(--primary);
     --relay-accent-soft: color-mix(in srgb, var(--primary) 10%, transparent);
     --relay-border: var(--border);

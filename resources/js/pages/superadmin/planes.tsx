@@ -1,5 +1,6 @@
 import { Insignia, type Tono } from '@/components/insignia';
 import { fecha, pesos, Tarjeta, Vacio } from '@/components/superadmin/piezas';
+import { ZonaScroll } from '@/components/zona-scroll';
 import SuperAdminLayout from '@/layouts/superadmin-layout';
 import { ArrowRight01Icon, Tick02Icon } from '@/lib/iconos';
 import { cn } from '@/lib/utils';
@@ -149,7 +150,7 @@ export default function Planes({ planes, clientes, filtro, total }: Props) {
                 {clientes.length === 0 ? (
                     <Vacio>{elegido ? `Ningún cliente activo está en ${elegido.nombre} todavía.` : 'Todavía no hay clientes activos.'}</Vacio>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <ZonaScroll horizontal etiqueta="Tabla de planes" className="flex-none">
                         <table className="w-full text-left">
                             <thead className="text-muted-foreground text-xs">
                                 <tr className="border-border border-b">
@@ -201,7 +202,7 @@ export default function Planes({ planes, clientes, filtro, total }: Props) {
                                 })}
                             </tbody>
                         </table>
-                    </div>
+                    </ZonaScroll>
                 )}
             </Tarjeta>
         </SuperAdminLayout>

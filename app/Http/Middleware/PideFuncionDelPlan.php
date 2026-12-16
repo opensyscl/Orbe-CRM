@@ -16,9 +16,18 @@ class PideFuncionDelPlan
             return $next($request);
         }
 
-        $aviso = 'Tu plan '.Plan::datos()['nombre'].' no incluye '.(Plan::FUNCIONES[$funcion] ?? $funcion).'. Cámbiate de plan para usarlo.';
-        abort_if($request->expectsJson() && ! $request->header('X-Inertia'), 402, $aviso);
+        $nombre = Plan::FUNCIONES[$funcion] ?? $funcion;
+        $plan = Plan::datos()['nombre'];
+        abort_if($request->expectsJson() && ! $request->header('X-Inertia'), 402, "Tu plan {$plan} no incluye {$nombre}.");
 
-        return to_route('plan.index')->with('estado', $aviso);
+        // Un aviso de «atención» con título corto; el detalle va en el cuerpo de la isla.
+        $desde = Plan::desde($funcion);
+        $corto = Plan::NOMBRES_CORTOS[$funcion] ?? ucfirst($nombre);
+
+        return to_route('plan.index')->with('aviso', [
+            'estado' => 'atencion',
+            'titulo' => $desde ? "{$corto} es del plan {$desde}" : "{$corto} no está en tu plan",
+            'descripcion' => "Estás en el plan {$plan}. Elige uno aquí abajo y lo activas al tiro.",
+        ]);
     }
 }

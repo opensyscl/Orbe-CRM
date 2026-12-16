@@ -4,6 +4,7 @@ import { HanamiZona } from '@/components/hanami-zona';
 import { NuevoNegocio } from '@/components/ventas/nuevo-negocio';
 import { PanelNegocio } from '@/components/ventas/panel-negocio';
 import { dinero } from '@/components/ventas/util';
+import { ZonaScroll } from '@/components/zona-scroll';
 import AppLayout from '@/layouts/app-layout';
 import { Add01Icon, MoreHorizontalIcon, Search01Icon } from '@/lib/iconos';
 import { ENTRA, REACOMODA } from '@/lib/movimiento';
@@ -227,7 +228,7 @@ export default function Ventas({ filtros, etapas, equipo, negocio, diasCerrados,
                     </Button>
                 </header>
 
-                <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-4 pb-6 md:px-6">
+                <ZonaScroll horizontal etiqueta="Etapas de ventas" contenido="flex h-full gap-3 px-4 pb-6 md:px-6">
                     {columnas.map((c) => {
                         const aqui = arrastre?.etapa === c.id;
                         return (
@@ -304,7 +305,7 @@ export default function Ventas({ filtros, etapas, equipo, negocio, diasCerrados,
                             </section>
                         );
                     })}
-                </div>
+                </ZonaScroll>
 
                 <PanelNegocio negocio={negocio} abriendo={abriendo} etapas={columnas} equipo={equipo} onCerrar={cerrarPanel} />
                 <NuevoNegocio

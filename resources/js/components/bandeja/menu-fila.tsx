@@ -1,9 +1,10 @@
+import { IconoKubai, type NombreKubai } from '@/components/icono-kubai';
 import { MoreHorizontalIcon } from '@/lib/iconos';
 import { type ConversacionResumen } from '@/types/bandeja';
 import { Menu, MenuContent, MenuContextTrigger, MenuItem, MenuSeparator, MenuTrigger } from '@hanami/ui/menu';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { router } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 
 /**
  * Las acciones rápidas de una fila de la bandeja, sin abrir la conversación: con clic derecho (o mantener presionado,
@@ -42,6 +43,8 @@ export function MenuFila({
         desasignar: () => router.patch(`/conversaciones/${c.id}/asignacion`, { user_id: null }, opciones),
         resolver: () => router.patch(`/conversaciones/${c.id}/estado`, { estado: 'resuelta' }, opciones),
         reabrir: () => router.patch(`/conversaciones/${c.id}/estado`, { estado: 'abierta' }, opciones),
+        archivar: () => router.patch(`/conversaciones/${c.id}/archivar`, { archivada: true }, opciones),
+        desarchivar: () => router.patch(`/conversaciones/${c.id}/archivar`, { archivada: false }, opciones),
     };
 
     return (
@@ -64,19 +67,64 @@ export function MenuFila({
                 </MenuTrigger>
             </MenuContextTrigger>
             <MenuContent align={desde === 'contexto' ? 'start' : 'end'}>
-                {sinLeer ? <MenuItem value="leida">Marcar como leída</MenuItem> : <MenuItem value="no-leida">Marcar como no leída</MenuItem>}
+                {sinLeer ? (
+                    <ItemConIcono value="leida" icono="mail">
+                        Marcar como leída
+                    </ItemConIcono>
+                ) : (
+                    <ItemConIcono value="no-leida" icono="mail">
+                        Marcar como no leída
+                    </ItemConIcono>
+                )}
                 <MenuSeparator />
-                {c.agente?.id !== yo && <MenuItem value="asignarme">Asignarme la conversación</MenuItem>}
-                {c.agente && <MenuItem value="desasignar">Quitar la asignación</MenuItem>}
+                {c.agente?.id !== yo && (
+                    <ItemConIcono value="asignarme" icono="userCheck">
+                        Asignarme la conversación
+                    </ItemConIcono>
+                )}
+                {c.agente && (
+                    <ItemConIcono value="desasignar" icono="userCheck">
+                        Quitar la asignación
+                    </ItemConIcono>
+                )}
                 <MenuSeparator />
                 {resuelta ? (
-                    <MenuItem value="reabrir">Reabrir</MenuItem>
+                    <ItemConIcono value="reabrir" icono="message">
+                        Reabrir
+                    </ItemConIcono>
                 ) : (
-                    <MenuItem value="resolver" data-agent-confirm={`¿Marcar como resuelta la conversación con ${c.contacto.nombre}?`}>
+                    <ItemConIcono
+                        value="resolver"
+                        icono="resuelta"
+                        data-agent-confirm={`¿Marcar como resuelta la conversación con ${c.contacto.nombre}?`}
+                    >
                         Resolver
-                    </MenuItem>
+                    </ItemConIcono>
+                )}
+                {c.archivada ? (
+                    <ItemConIcono value="desarchivar" icono="inbox">
+                        Sacar de archivadas
+                    </ItemConIcono>
+                ) : (
+                    <ItemConIcono value="archivar" icono="inbox">
+                        Archivar
+                    </ItemConIcono>
                 )}
             </MenuContent>
         </Menu>
+    );
+}
+
+/** Una opción con su ícono Kubai en gris, que se anima al pasar el cursor o al recorrer el menú con el teclado. */
+export function ItemConIcono({
+    icono,
+    children,
+    ...props
+}: Omit<ComponentProps<typeof MenuItem>, 'children'> & { icono: NombreKubai; children: ReactNode }) {
+    return (
+        <MenuItem {...props} data-kubai-trigger="" className="flex items-center gap-2.5">
+            <IconoKubai icono={icono} size={18} />
+            {children}
+        </MenuItem>
     );
 }

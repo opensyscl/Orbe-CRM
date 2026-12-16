@@ -1,0 +1,1 @@
+import{f as F}from"../../kit.js";const r=5,e='fill="#FFFFFF"',p='stroke="#FFFFFF"',s=(t,o)=>`<g data-n="kbG"><circle r="${r}" data-t="fill:#5393FF"/>${o}</g>`,l=t=>`scale(${F(t)})`;export{r as BADGE_R,e as INK,p as INKS,s as disc,l as pop};

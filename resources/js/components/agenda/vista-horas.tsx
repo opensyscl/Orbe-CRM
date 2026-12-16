@@ -1,9 +1,11 @@
+import { ZonaScroll } from '@/components/zona-scroll';
 import { cn } from '@/lib/utils';
 import { type Actividad } from '@/types/agenda';
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as PE } from 'react';
-import { ALTO_HORA, claveDia, enCarriles, fechaHora, fondoDe, horaLegible, minutosDelDia, PASO, titulo } from './calendario';
+import { ALTO_HORA, claveDia, enCarriles, estadoChip, fechaHora, horaLegible, minutosDelDia, PASO, titulo, tonoChip } from './calendario';
 import { type Edicion } from './editor-actividad';
+import { HoraChip } from './hora-chip';
 
 type Arrastre = {
     id: number;
@@ -150,8 +152,9 @@ export function VistaHoras({
 
     const bloque = (a: Actividad, ini: number, fin: number, carril: number, carriles: number, fantasma = false) => {
         const alto = Math.max(((fin - ini) / 60) * ALTO_HORA - 2, 18);
-        const corto = alto < 40;
-        const hecha = a.hecha !== null;
+        // Bajo 52 px no caben título y pastilla en dos líneas: van en una.
+        const corto = alto < 52;
+        const estado = estadoChip(a, ahora);
         return (
             <div
                 key={`${a.id}${fantasma ? 'p' : ''}`}
@@ -162,25 +165,25 @@ export function VistaHoras({
                 onKeyDown={(e) => e.key === 'Enter' && onEditar({ actividad: a, ancla: e.currentTarget.getBoundingClientRect() })}
                 onPointerDown={(e) => empezar(e, a, 'mover')}
                 onClick={a.google !== undefined ? (e) => onEditar({ actividad: a, ancla: e.currentTarget.getBoundingClientRect() }) : undefined}
+                data-estado={estado}
                 style={{
+                    ...tonoChip(a),
                     top: (ini / 60) * ALTO_HORA + 1,
                     height: alto,
                     left: `calc(${(carril / carriles) * 100}% + 2px)`,
                     width: `calc(${100 / carriles}% - 5px)`,
                 }}
                 className={cn(
-                    'group/bloque absolute cursor-pointer touch-none overflow-hidden rounded-lg px-2 text-left transition-[background-color,box-shadow] select-none focus-visible:outline-2',
-                    fondoDe(a),
-                    corto ? 'flex items-center gap-1.5 py-0' : 'py-1.5',
-                    hecha && 'opacity-55',
+                    'chip-evento group/bloque absolute cursor-pointer touch-none overflow-hidden pr-2 pl-2 text-left select-none focus-visible:outline-2',
+                    corto ? 'flex items-center gap-1.5 py-0' : 'flex flex-col items-start gap-1 py-1.5',
                     fantasma && 'ring-foreground/20 z-20 shadow-lg ring-1',
                     arrastre?.id === a.id && 'cursor-grabbing',
                 )}
             >
-                <span className={cn('block truncate text-[13px] leading-tight font-semibold', hecha && 'line-through')}>{a.titulo}</span>
-                <span className={cn('text-muted-foreground block text-xs tabular-nums', corto ? 'shrink-0' : 'truncate')}>
+                <span className={cn('chip-evento-titulo block max-w-full min-w-0 truncate', corto && 'flex-1')}>{a.titulo}</span>
+                <HoraChip estado={estado} sinIcono={corto}>
                     {corto ? horaLegible(ini) : `${horaLegible(ini)} – ${horaLegible(fin)}`}
-                </span>
+                </HoraChip>
                 {a.google === undefined && (
                     <span aria-hidden onPointerDown={(e) => empezar(e, a, 'estirar')} className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" />
                 )}
@@ -224,7 +227,7 @@ export function VistaHoras({
             </div>
 
             {/* Rejilla */}
-            <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto">
+            <ZonaScroll etiqueta="Horas del día" refZona={scroll}>
                 <div className="relative flex" style={{ height: 24 * ALTO_HORA }}>
                     <div className="relative w-16 shrink-0">
                         {Array.from({ length: 23 }, (_, i) => i + 1)
@@ -315,7 +318,7 @@ export function VistaHoras({
                         )}
                     </div>
                 </div>
-            </div>
+            </ZonaScroll>
         </div>
     );
 }

@@ -1,0 +1,2 @@
+import{defineBadge as e,at as a,f as o,rr as s}from"../../kit.js";import{disc as d,pop as n,INK as p,INKS as f}from"./_disc.js";var l=e({name:"lock",tone:"#475569",tags:["lock","private","secure","protected","password"],svg:t=>d(t,`<path data-n="kbM" d="M-1.5 -0.4V-1.4A1.5 1.5 0 0 1 1.5 -1.4V-0.4" fill="none" stroke-width="1.6" stroke-linecap="round" ${f}/>
+    <path d="${s(-2.7,-.6,5.4,3.8,.9)}" ${p}/>`),target:t=>({s:t?1.14:1,y:t?-1.3:0}),draw(t,r){a(r.kbG,{transform:n(t.s)}),a(r.kbM,{transform:`translate(0 ${o(t.y)})`})}});export{l as default};

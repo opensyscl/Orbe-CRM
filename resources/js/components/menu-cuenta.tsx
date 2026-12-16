@@ -66,7 +66,7 @@ function Fila({
  * El menú de la cuenta, abajo en la barra: dos capas (marco gris y tarjeta blanca adentro), como el de Fynup,
  * con lo del de Intercom que aplica acá: modo ausente, tema y espacio de trabajo. Se abre hacia arriba en un portal.
  */
-export function MenuCuenta({ onAtajos }: { onAtajos: () => void }) {
+export function MenuCuenta({ onAtajos, compacto = false }: { onAtajos: () => void; compacto?: boolean }) {
     const { auth, name } = usePage<SharedData>().props;
     const { appearance, updateAppearance } = useAppearance();
     const [abierto, setAbierto] = useState(false);
@@ -118,6 +118,7 @@ export function MenuCuenta({ onAtajos }: { onAtajos: () => void }) {
                 ref={ancla}
                 className={cn(
                     'border-sidebar-border rounded-[14px] border p-[3px] transition-colors',
+                    compacto && 'mx-auto w-fit',
                     abierto ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent',
                 )}
             >
@@ -130,18 +131,23 @@ export function MenuCuenta({ onAtajos }: { onAtajos: () => void }) {
                     onClick={() => setAbierto((v) => !v)}
                     className={cn(
                         'bg-background flex w-full items-center gap-2.5 rounded-[11px] px-2 py-1.5 text-left outline-none focus-visible:ring-2',
+                        compacto && 'p-1',
                         RELIEVE,
                     )}
                 >
                     <FotoConEstado src={auth.user.avatar} ausente={ausente} tamano={30} />
-                    <span className="grid min-w-0 flex-1 leading-tight">
+                    <span className={cn('grid min-w-0 flex-1 leading-tight', compacto && 'hidden')}>
                         <span className="truncate text-[13px] font-semibold">{auth.user.name}</span>
                         <span className="text-muted-foreground truncate text-[11px]">{ausente ? 'Ausente' : rol}</span>
                     </span>
                     <HugeiconsIcon
                         icon={ArrowUp01Icon}
                         size={14}
-                        className={cn('text-muted-foreground size-3.5 shrink-0 transition-transform duration-200', abierto && 'rotate-180')}
+                        className={cn(
+                            'text-muted-foreground size-3.5 shrink-0 transition-transform duration-200',
+                            abierto && 'rotate-180',
+                            compacto && 'hidden',
+                        )}
                         aria-hidden
                     />
                 </button>

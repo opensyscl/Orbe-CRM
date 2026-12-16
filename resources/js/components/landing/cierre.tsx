@@ -1,3 +1,4 @@
+import { MarcaOrbe } from '@/components/marca-orbe';
 import { Calendar03Icon, InboxIcon, RoboticIcon, Rocket01Icon, Target02Icon } from '@/lib/iconos';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Link } from '@inertiajs/react';
@@ -92,9 +93,8 @@ export function Pie({ registro }: { registro: boolean }) {
         <footer className="border-border border-t">
             <Marco className="grid gap-10 px-6 py-12 md:grid-cols-[2fr_1fr_1fr] md:px-10">
                 <div>
-                    <p className="flex items-center gap-2 text-lg font-extrabold">
-                        <img src="/logo.svg" alt="" className="size-6 rounded" />
-                        {MARCA}
+                    <p>
+                        <MarcaOrbe className="text-[22px]" />
                     </p>
                     <p className="text-muted-foreground mt-3 max-w-[320px] text-[15px] leading-relaxed">
                         El CRM con agente IA para atender, vender y agendar desde un solo lugar.
