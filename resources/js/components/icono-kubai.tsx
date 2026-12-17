@@ -16,6 +16,7 @@ import notebook from '@/lib/kubai/icons/notebook.js';
 import phone from '@/lib/kubai/icons/phone.js';
 import settings from '@/lib/kubai/icons/settings.js';
 import userCheck from '@/lib/kubai/icons/user-check.js';
+import userStar from '@/lib/kubai/icons/user-star.js';
 import { cn } from '@/lib/utils';
 import { useEffect, useRef } from 'react';
 
@@ -35,6 +36,7 @@ export const KUBAI = {
     settings,
     mail,
     userCheck,
+    userStar,
     resuelta,
     briefcase,
     notebook,

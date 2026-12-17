@@ -114,6 +114,7 @@ class Disponibilidad
         $propias = Actividad::query()
             ->when($quien, fn ($q) => $q->where('user_id', $quien->id))
             ->whereNull('hecha_at')
+            ->where(fn ($q) => $q->whereNull('estado')->orWhereNotIn('estado', ['cancelada', 'no_vino']))
             ->where('vence_at', '<', $hasta)
             ->where(fn ($q) => $q->where('termina_at', '>', $desde)->orWhere(fn ($q) => $q->whereNull('termina_at')->where('vence_at', '>=', $desde->copy()->subMinutes(30))))
             ->get()

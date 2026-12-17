@@ -20,7 +20,8 @@ class AjustarCobro implements ShouldQueue
     public function handle(): void
     {
         $suscripcion = Suscripcion::vigente();
-        if ($suscripcion && $suscripcion->estado === 'activa' && $suscripcion->mp_preapproval_id) {
+        // Con Polar el monto todavía no se ajusta solo: sigue el del checkout.
+        if ($suscripcion && $suscripcion->estado === 'activa' && $suscripcion->proveedor === 'mercadopago' && $suscripcion->mp_preapproval_id) {
             MercadoPago::cambiarMonto($suscripcion, User::query()->delEquipo()->count());
         }
     }

@@ -35,6 +35,7 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         Route::patch('settings/empresa', [EmpresaController::class, 'update'])->name('empresa.update');
         Route::post('settings/empresa/logo', [EmpresaController::class, 'logo'])->name('empresa.logo');
         Route::delete('settings/empresa/logo', [EmpresaController::class, 'quitarLogo'])->name('empresa.logo.quitar');
+        Route::patch('settings/empresa/modulos', [EmpresaController::class, 'modulos'])->name('empresa.modulos');
     });
 
     Route::get('settings/equipo', [EquipoController::class, 'index'])->name('equipo.index');

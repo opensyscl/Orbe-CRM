@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Bitacora;
 use App\Models\ErrorCapturado;
 use App\Support\MercadoPago;
+use App\Support\Polar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -103,6 +104,9 @@ class SistemaController extends Controller
             $probar('Mercado Pago', fn () => MercadoPago::disponible()
                 ? (filled(config('services.mercadopago.webhook_secret')) ? ['bien', 'Configurado'] : ['aviso', 'Falta la clave secreta del webhook'])
                 : ['aviso', 'Falta MERCADOPAGO_ACCESS_TOKEN: no se puede cobrar']),
+            $probar('Polar (USD)', fn () => Polar::disponible()
+                ? (filled(config('services.polar.webhook_secret')) ? ['bien', config('services.polar.sandbox') ? 'Configurado (sandbox)' : 'Configurado'] : ['aviso', 'Falta POLAR_WEBHOOK_SECRET'])
+                : ['aviso', 'Falta POLAR_ACCESS_TOKEN o los productos: no se cobra en dólares']),
             $probar('Agente IA (Anthropic)', fn () => $configurado(config('services.anthropic.key'), 'Falta ANTHROPIC_API_KEY: el agente no responde')),
             $probar('Entrar con Google', fn () => $configurado(config('services.google.client_id'), 'Falta GOOGLE_CLIENT_ID')),
         ];

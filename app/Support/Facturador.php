@@ -26,7 +26,8 @@ class Facturador
     /** La factura de un cobro aprobado, ya pagada. Si ya existe, devuelve la misma (los avisos de MP llegan repetidos). */
     public static function porPago(Pago $pago): ?Factura
     {
-        if ($pago->estado !== 'approved') {
+        // Lo cobrado por Polar lo factura Polar (es merchant of record).
+        if ($pago->estado !== 'approved' || $pago->proveedor === 'polar') {
             return null;
         }
         $existente = Factura::query()->withoutGlobalScopes()->where('pago_id', $pago->id)->first();

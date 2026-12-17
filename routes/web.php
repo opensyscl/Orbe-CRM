@@ -5,6 +5,7 @@ use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AgentesController;
 use App\Http\Controllers\BienvenidaController;
 use App\Http\Controllers\BuscarController;
+use App\Http\Controllers\CitaController;
 use App\Http\Controllers\ConocimientoController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\ConversacionAccionesController;
@@ -13,7 +14,13 @@ use App\Http\Controllers\GoogleCalendarController;
 use App\Http\Controllers\InformesController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\MercadoPagoController;
+use App\Http\Controllers\PolarController;
 use App\Http\Controllers\ProbadorController;
+use App\Http\Controllers\Reservas\GrupoController;
+use App\Http\Controllers\Reservas\LocalController;
+use App\Http\Controllers\Reservas\ProfesionalController;
+use App\Http\Controllers\Reservas\RecursoController;
+use App\Http\Controllers\Reservas\ServicioController;
 use App\Http\Controllers\VentasController;
 use App\Http\Controllers\WidgetController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +35,7 @@ Route::get('/', fn () => Inertia::render('welcome', [
 // El chat de la web: público, el visitante se identifica con el token de su conversación.
 // Los avisos de Mercado Pago (suscripciones y cobros): sin sesión ni CSRF, se validan por firma.
 Route::post('webhooks/mercadopago', MercadoPagoController::class)->middleware('throttle:120,1')->name('webhooks.mercadopago');
+Route::post('webhooks/polar', PolarController::class)->middleware('throttle:120,1')->name('webhooks.polar');
 
 Route::get('widget/demo', [WidgetController::class, 'demo'])->name('widget.demo');
 Route::get('widget/marco', [WidgetController::class, 'marco'])->name('widget.marco');
@@ -86,12 +94,63 @@ Route::middleware(['auth', 'empresa'])->group(function () {
         Route::delete('conocimiento/ficha/{campo}', [ConocimientoController::class, 'borrarDato'])->name('conocimiento.ficha.destroy');
     });
 
+    // Reservas: el módulo que se prende por empresa. Todo el equipo ve; sólo quien gestiona el equipo cambia.
+    Route::middleware(['plan:agenda', 'modulo:reservas'])->prefix('reservas')->name('reservas.')->group(function () {
+        Route::redirect('/', '/reservas/profesionales');
+        Route::get('profesionales', [ProfesionalController::class, 'index'])->name('profesionales.index');
+        Route::get('locales/direcciones', [LocalController::class, 'direcciones'])->middleware('throttle:60,1')->name('locales.direcciones');
+        Route::get('locales', [LocalController::class, 'index'])->name('locales.index');
+        Route::get('servicios', [ServicioController::class, 'index'])->name('servicios.index');
+        Route::get('servicios/descargar', [ServicioController::class, 'descargar'])->name('servicios.descargar');
+        Route::get('servicios/precios', [ServicioController::class, 'plantillaDePrecios'])->name('servicios.precios');
+        Route::get('recursos', [RecursoController::class, 'index'])->name('recursos.index');
+        Route::middleware('can:'.Rol::PERMISO_EQUIPO)->group(function () {
+            Route::post('profesionales', [ProfesionalController::class, 'store'])->name('profesionales.store');
+            Route::put('profesionales/{profesional}', [ProfesionalController::class, 'update'])->name('profesionales.update');
+            Route::patch('profesionales/{profesional}/estado', [ProfesionalController::class, 'estado'])->name('profesionales.estado');
+            Route::delete('profesionales/{profesional}', [ProfesionalController::class, 'destroy'])->name('profesionales.destroy');
+            Route::post('locales', [LocalController::class, 'store'])->name('locales.store');
+            Route::put('locales/{local}', [LocalController::class, 'update'])->name('locales.update');
+            Route::patch('locales/{local}/estado', [LocalController::class, 'estado'])->name('locales.estado');
+            Route::delete('locales/{local}', [LocalController::class, 'destroy'])->name('locales.destroy');
+            Route::post('locales/{local}/jornadas', [LocalController::class, 'jornada'])->name('locales.jornadas.store');
+            Route::delete('locales/{local}/jornadas/{jornada}', [LocalController::class, 'quitarJornada'])
+                ->scopeBindings()->name('locales.jornadas.destroy');
+            Route::post('servicios', [ServicioController::class, 'store'])->name('servicios.store');
+            Route::put('servicios/{servicio}', [ServicioController::class, 'update'])->name('servicios.update');
+            Route::patch('servicios/{servicio}/estado', [ServicioController::class, 'estado'])->name('servicios.estado');
+            Route::delete('servicios/{servicio}', [ServicioController::class, 'destroy'])->name('servicios.destroy');
+            Route::post('categorias-servicios', [ServicioController::class, 'categoria'])->name('categorias-servicios.store');
+            Route::put('categorias-servicios/orden', [ServicioController::class, 'ordenarCategorias'])->name('categorias-servicios.orden');
+            Route::put('categorias-servicios/{categoria}', [ServicioController::class, 'renombrarCategoria'])->name('categorias-servicios.update');
+            Route::delete('categorias-servicios/{categoria}', [ServicioController::class, 'quitarCategoria'])->name('categorias-servicios.destroy');
+            Route::patch('categorias-servicios/{categoria}/mover', [ServicioController::class, 'moverCategoria'])->name('categorias-servicios.mover');
+            Route::post('servicios/precios', [ServicioController::class, 'cargarPrecios'])->middleware('throttle:10,1')->name('servicios.precios.cargar');
+            Route::post('recursos', [RecursoController::class, 'store'])->name('recursos.store');
+            Route::put('recursos/{recurso}', [RecursoController::class, 'update'])->name('recursos.update');
+            Route::patch('recursos/{recurso}/estado', [RecursoController::class, 'estado'])->name('recursos.estado');
+            Route::delete('recursos/{recurso}', [RecursoController::class, 'destroy'])->name('recursos.destroy');
+            Route::post('grupos', [GrupoController::class, 'store'])->name('grupos.store');
+            Route::put('grupos/{grupo}', [GrupoController::class, 'update'])->name('grupos.update');
+            Route::delete('grupos/{grupo}', [GrupoController::class, 'destroy'])->name('grupos.destroy');
+            Route::post('profesionales/{profesional}/jornadas', [ProfesionalController::class, 'jornada'])->name('profesionales.jornadas.store');
+            Route::delete('profesionales/{profesional}/jornadas/{jornada}', [ProfesionalController::class, 'quitarJornada'])
+                ->scopeBindings()->name('profesionales.jornadas.destroy');
+        });
+    });
+
     Route::middleware('plan:agenda')->group(function () {
         Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
         Route::post('agenda', [AgendaController::class, 'store'])->name('agenda.store');
         Route::patch('agenda/{actividad}', [AgendaController::class, 'update'])->whereNumber('actividad')->name('agenda.update');
         Route::delete('agenda/{actividad}', [AgendaController::class, 'destroy'])->whereNumber('actividad')->name('agenda.destroy');
         Route::put('agenda/horario', [AgendaController::class, 'horario'])->name('agenda.horario');
+        Route::middleware('modulo:reservas')->group(function () {
+            Route::get('agenda/citas/horas', [CitaController::class, 'horas'])->middleware('throttle:120,1')->name('agenda.citas.horas');
+            Route::get('agenda/citas/clientes', [CitaController::class, 'clientes'])->middleware('throttle:120,1')->name('agenda.citas.clientes');
+            Route::post('agenda/citas', [CitaController::class, 'store'])->name('agenda.citas.store');
+            Route::patch('agenda/citas/{actividad}', [CitaController::class, 'update'])->whereNumber('actividad')->name('agenda.citas.update');
+        });
         Route::get('agenda/google/conectar', [GoogleCalendarController::class, 'conectar'])->name('agenda.google.conectar');
         Route::get('agenda/google/volver', [GoogleCalendarController::class, 'volver'])->name('agenda.google.volver');
         Route::delete('agenda/google', [GoogleCalendarController::class, 'desconectar'])->name('agenda.google.desconectar');
@@ -110,6 +169,7 @@ Route::middleware(['auth', 'empresa'])->group(function () {
     Route::get('probador', [ProbadorController::class, 'pagina'])->name('probador');
     Route::get('probador/estado', [ProbadorController::class, 'estado'])->name('probador.estado');
     Route::post('probador/mensajes', [ProbadorController::class, 'escribir'])->middleware('throttle:60,1')->name('probador.mensajes');
+    Route::post('probador/simular', [ProbadorController::class, 'simular'])->middleware('throttle:6,1')->name('probador.simular');
 
     Route::get('buscar', BuscarController::class)->middleware('throttle:120,1')->name('buscar');
 

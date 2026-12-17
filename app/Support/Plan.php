@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\AutorMensaje;
 use App\Models\Fuente;
+use App\Models\Local;
 use App\Models\Mensaje;
 use App\Models\RespuestaRapida;
 use App\Models\Suscripcion;
@@ -21,6 +22,7 @@ class Plan
         'documentos' => 'Documentos en Conocimiento',
         'respuestas_agente' => 'Respuestas del agente este mes',
         'respuestas_rapidas' => 'Respuestas rápidas',
+        'locales' => 'Locales de Reservas',
     ];
 
     /** Qué abre cada función, para el aviso cuando falta. */
@@ -94,6 +96,7 @@ class Plan
             'documentos' => Fuente::query()->count(),
             'respuestas_agente' => Mensaje::query()->where('autor', AutorMensaje::Bot)->where('created_at', '>=', now()->startOfMonth())->count(),
             'respuestas_rapidas' => RespuestaRapida::query()->count(),
+            'locales' => Local::query()->count(),
         };
     }
 
@@ -115,13 +118,43 @@ class Plan
         return "Tu plan {$nombre} llega hasta {$limite} en «{$que}». Cambia de plan en Ajustes › Plan para sumar más.";
     }
 
-    /** Activa un plan sin pasar por Mercado Pago; lo anterior deja de valer (y si se pagaba por MP, se cancela allá). */
+    /**
+     * La prueba (un plan activado sin pago y con fecha de término): hasta cuándo, cuántos días quedan (0 el último
+     * día) y desde cuánto se contrata. Pasada la fecha, el plan vuelve al inicial y queda `terminada` hasta que se
+     * contrate otro.
+     *
+     * @return array{hasta: string, dias: int, desde: int, terminada: bool}|null
+     */
+    public static function prueba(): ?array
+    {
+        $vigente = Suscripcion::vigente();
+        $s = $vigente ?? Suscripcion::query()->latest('id')->first();
+        if (! $s || $s->estado !== 'manual' || ! $s->termina_at) {
+            return null;
+        }
+        $terminada = ! $vigente;
+        if (! $terminada && ! $s->termina_at->isFuture()) {
+            return null;
+        }
+
+        // Lo más barato que se puede contratar, por persona al mes: «contrata desde $9.990».
+        $desde = collect(config('planes.planes'))->pluck('mensual')->filter(fn ($m) => $m > 0)->min();
+
+        return [
+            'hasta' => $s->termina_at->toIso8601String(),
+            'dias' => $terminada ? 0 : max(0, (int) now()->startOfDay()->diffInDays($s->termina_at->copy()->startOfDay())),
+            'desde' => (int) $desde,
+            'terminada' => $terminada,
+        ];
+    }
+
+    /** Activa un plan sin pagar; lo anterior deja de valer (y si se pagaba por MP o Polar, se cancela allá). */
     public static function asignarAMano(string $plan, ?Carbon $hasta = null, ?int $porUsuario = null, int $monto = 0, string $periodo = 'mensual'): Suscripcion
     {
         // Sin empresa la consulta vería las suscripciones de todas y las cancelaría.
         throw_unless(app(EmpresaActual::class)->hay(), \LogicException::class, 'Asignar un plan necesita una empresa: usa EmpresaActual::en().');
         Suscripcion::query()->whereIn('estado', ['activa', 'pausada', 'manual', 'pendiente'])->get()
-            ->each(fn (Suscripcion $s) => MercadoPago::cancelar($s, ahora: true));
+            ->each(fn (Suscripcion $s) => $s->cancelarCobro(ahora: true));
 
         return Suscripcion::query()->create([
             'plan' => $plan,

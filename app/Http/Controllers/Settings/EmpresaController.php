@@ -6,6 +6,8 @@ use App\Http\Controllers\BienvenidaController;
 use App\Http\Controllers\Controller;
 use App\Models\Ajuste;
 use App\Support\EmpresaActual;
+use App\Support\Plan;
+use App\Support\Reservas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -21,8 +23,9 @@ class EmpresaController extends Controller
         $guardado = BienvenidaController::empresa();
         $empresa = $actual->empresa();
 
+        // `datos` y no `empresa`: ese nombre ya lo comparte HandleInertiaRequests (con el id de los canales en vivo).
         return Inertia::render('settings/empresa', [
-            'empresa' => [
+            'datos' => [
                 'nombre' => $empresa->nombre ?? '',
                 'logo' => $empresa?->logo_url,
                 'slug' => $empresa->slug ?? '',
@@ -33,6 +36,8 @@ class EmpresaController extends Controller
             ],
             // Lo que va antes del slug en «Dirección de tu chat».
             'baseChat' => url('/c').'/',
+            // Lo que se prende aparte. Reservas pide un plan con agenda.
+            'modulos' => ['reservas' => ['activo' => Reservas::activo(), 'permitido' => Plan::permite('agenda'), 'desde' => Plan::desde('agenda')]],
         ]);
     }
 
@@ -66,6 +71,18 @@ class EmpresaController extends Controller
         ]);
 
         return back();
+    }
+
+    /** Prende o apaga un módulo. */
+    public function modulos(Request $request): RedirectResponse
+    {
+        $datos = $request->validate(['reservas' => ['required', 'boolean']]);
+        if ($datos['reservas'] && ! Plan::permite('agenda')) {
+            return back()->withErrors(['reservas' => 'Reservas es del plan '.Plan::desde('agenda').'.']);
+        }
+        Reservas::activar($datos['reservas'], $request->user());
+
+        return back()->with('estado', $datos['reservas'] ? 'Reservas quedó prendido.' : 'Reservas quedó apagado.');
     }
 
     /** Sube o cambia el logo (y borra el anterior). */

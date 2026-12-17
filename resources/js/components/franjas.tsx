@@ -1,4 +1,4 @@
-import { Cancel01Icon, InformationCircleIcon } from '@/lib/iconos';
+import { Cancel01Icon, Clock01Icon, InformationCircleIcon } from '@/lib/iconos';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -62,12 +62,38 @@ function FranjaDeuda({ deuda }: { deuda: NonNullable<SharedData['deuda']> }) {
     );
 }
 
+/** La prueba: cuántos días quedan (o que terminó) y el link para contratar. No se cierra: se va al contratar. */
+function FranjaPrueba({ prueba }: { prueba: NonNullable<NonNullable<SharedData['plan']>['prueba']> }) {
+    const dias = prueba.terminada
+        ? 'Tu prueba venció'
+        : prueba.dias === 0
+          ? 'Hoy es tu último día de prueba'
+          : prueba.dias === 1
+            ? 'Te queda 1 día de prueba'
+            : `Te quedan ${prueba.dias} días de prueba`;
+    return (
+        <div role="status" className="franja-prueba border-border flex items-center justify-center gap-2 border-b px-4 py-1.5 text-[13px]">
+            <HugeiconsIcon icon={Clock01Icon} size={15} aria-hidden className="text-info size-[15px] shrink-0" />
+            <span className="truncate">
+                {dias},{' '}
+                <Link href="/settings/plan" className="font-semibold underline underline-offset-2">
+                    contrata tu plan aquí
+                </Link>{' '}
+                desde {pesos(prueba.desde)} por persona al mes. Sin plazo forzoso.
+            </span>
+        </div>
+    );
+}
+
 /**
  * Las franjas de arriba de la app: el super admin viendo la app como alguien (con el botón para volver) y los
  * anuncios del panel, que cada uno cierra (se recuerda en este navegador).
  */
 export function Franjas() {
-    const { suplantando, anuncios, deuda } = usePage<SharedData>().props;
+    const { props, url } = usePage<SharedData>();
+    const { suplantando, anuncios, deuda, plan, auth } = props;
+    // Sólo quien puede contratar ve la prueba; en Ajustes › Plan sobra.
+    const prueba = auth.puede.gestionarEquipo && !url.startsWith('/settings/plan') ? (plan?.prueba ?? null) : null;
     const [cerrados, setCerrados] = useState(leerCerrados);
     const visibles = anuncios.filter((a) => !cerrados.includes(a.id));
 
@@ -77,11 +103,12 @@ export function Franjas() {
         setCerrados(nuevos);
     };
 
-    if (!suplantando && !deuda && visibles.length === 0) return null;
+    if (!suplantando && !deuda && !prueba && visibles.length === 0) return null;
 
     return (
         <div className="shrink-0">
             {deuda && <FranjaDeuda deuda={deuda} />}
+            {prueba && <FranjaPrueba prueba={prueba} />}
             {suplantando && (
                 <div
                     role="status"

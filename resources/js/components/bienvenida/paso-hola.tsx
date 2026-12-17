@@ -3,10 +3,12 @@ import { SimboloOrbe } from '@/components/marca-orbe';
 import { ArrowRight01Icon, Globe02Icon, InboxIcon, RoboticIcon, Target02Icon } from '@/lib/iconos';
 import { EASE_SALIDA, SE_VA } from '@/lib/movimiento';
 import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
 import { Button } from '@hanami/ui/button';
 import { DialogDescription, DialogTitle } from '@hanami/ui/dialog';
 import { SparklesIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import { usePage } from '@inertiajs/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 
@@ -107,6 +109,8 @@ function Ilustracion({ escena, n }: { escena: Escena; n: number }) {
 
 /** Paso 0: la bienvenida. Arriba, Orbe andando en tres escenas que pasan solas; abajo, el saludo y «Empezar». */
 export function PasoHola({ alEmpezar }: { alEmpezar: () => void }) {
+    const plan = usePage<SharedData>().props.plan;
+    const prueba = plan?.prueba && !plan.prueba.terminada ? plan.prueba : null;
     const [n, setN] = useState(0);
     const [pausa, setPausa] = useState(false);
 
@@ -139,12 +143,21 @@ export function PasoHola({ alEmpezar }: { alEmpezar: () => void }) {
             </div>
 
             <div className="flex flex-col items-center px-8 pt-8 pb-9 text-center">
-                <DialogTitle className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-balance">
-                    Te damos la bienvenida a Orbe CRM
+                {prueba && (
+                    <p className="bg-success/10 text-success mb-3 flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold tabular-nums">
+                        <HugeiconsIcon icon={SparklesIcon} size={13} strokeWidth={2} className="size-[13px]" aria-hidden />
+                        Prueba gratis del plan {plan?.nombre} ·{' '}
+                        {prueba.dias === 0 ? 'hoy es el último día' : prueba.dias === 1 ? 'te queda 1 día' : `te quedan ${prueba.dias} días`}
+                    </p>
+                )}
+                <DialogTitle className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-balance">
+                    {prueba ? 'Te damos la bienvenida a tu prueba de Orbe CRM' : 'Te damos la bienvenida a Orbe CRM'}
                 </DialogTitle>
                 <DialogDescription className="text-muted-foreground mt-2.5 max-w-[460px] text-[15px] leading-relaxed text-pretty">
                     Orbe junta tus conversaciones, deja que un agente IA atienda por ti y convierte cada chat en una venta. Lo dejamos listo en un par
                     de minutos.
+                    {prueba &&
+                        ` Tienes todo el plan ${plan?.nombre} hasta el ${new Date(prueba.hasta).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })}, sin pagar nada.`}
                 </DialogDescription>
 
                 <div aria-hidden className="mt-6 flex items-center gap-1.5">

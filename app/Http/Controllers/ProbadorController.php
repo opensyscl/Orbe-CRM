@@ -2,19 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AutorMensaje;
 use App\Enums\Canal;
-use App\Enums\EstadoConversacion;
-use App\Events\BandejaCambio;
-use App\Jobs\ContestarConAgente;
-use App\Models\Contacto;
+use App\Jobs\EscribeClienteDePrueba;
 use App\Models\Conversacion;
 use App\Models\Mensaje;
+use App\Support\ClienteDePrueba;
 use App\Support\PersonaAlAzar;
-use App\Support\Reparto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -68,37 +63,33 @@ class ProbadorController extends Controller
         $conversacion = isset($datos['conversacion_id']) ? $this->delProbador((int) $datos['conversacion_id']) : null;
         abort_if(isset($datos['conversacion_id']) && $conversacion === null, 404);
 
-        $mensaje = null;
-        DB::transaction(function () use (&$conversacion, &$mensaje, $canal, $datos, $cuerpo) {
-            if ($conversacion === null) {
-                $contacto = Contacto::create([
-                    'nombre' => $datos['persona']['nombre'],
-                    'telefono' => $canal === Canal::WhatsApp ? ($datos['persona']['telefono'] ?? null) : null,
-                    'atributos' => ['origen' => self::ORIGEN],
-                ]);
-                $conversacion = Conversacion::create([
-                    'contacto_id' => $contacto->id,
-                    'canal' => $canal,
-                    'estado' => EstadoConversacion::Abierta,
-                    'user_id' => Reparto::siguiente()?->id,
-                ]);
-            }
-
-            $mensaje = $conversacion->mensajes()->create(['autor' => AutorMensaje::Contacto, 'cuerpo' => $cuerpo, 'privado' => false]);
-            $conversacion->update([
-                'estado' => EstadoConversacion::Abierta,
-                'resuelta_at' => null,
-                'no_leidos' => $conversacion->no_leidos + 1,
-                'ultimo_mensaje_at' => now(),
-            ]);
-        });
-
-        /** @var Conversacion $conversacion */
-        /** @var Mensaje $mensaje */
-        BandejaCambio::dispatch($conversacion->id, 'mensaje');
-        ContestarConAgente::siCorresponde($conversacion, $mensaje);
+        [$conversacion] = ClienteDePrueba::escribe($canal, $conversacion, $datos['persona'] ?? [], $cuerpo);
 
         return response()->json($this->estadoDe($canal, $conversacion->fresh()), 201);
+    }
+
+    /**
+     * Prueba de carga: N clientes inventados escriben en el mismo rato, cada uno con su primer mensaje.
+     * Entran a la bandeja como cualquier otro (reparto, aviso en vivo y el agente IA si corresponde).
+     */
+    public function simular(Request $request): JsonResponse
+    {
+        $this->permitido();
+        $datos = $request->validate([
+            'cantidad' => ['required', 'integer', Rule::in([20, 40])],
+            'canal' => ['required', Rule::enum(Canal::class)],
+        ]);
+        $canal = Canal::from($datos['canal']);
+
+        // De a uno, cada 1 a 3 segundos: como llegan de verdad, no todos en el mismo instante.
+        $segundos = 0;
+        for ($i = 0; $i < $datos['cantidad']; $i++) {
+            EscribeClienteDePrueba::dispatch($canal, PersonaAlAzar::generar(), ClienteDePrueba::primerMensaje())
+                ->delay(now()->addSeconds($segundos));
+            $segundos += random_int(1, 3);
+        }
+
+        return response()->json(['creadas' => $datos['cantidad'], 'segundos' => $segundos], 201);
     }
 
     /** @return array<string, mixed> */

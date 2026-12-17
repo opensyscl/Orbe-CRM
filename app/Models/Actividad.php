@@ -25,6 +25,14 @@ use Illuminate\Support\Carbon;
  * @property int|null $negocio_id
  * @property int|null $contacto_id
  * @property string|null $google_event_id
+ * @property int|null $servicio_id en una cita de Reservas
+ * @property int|null $profesional_id
+ * @property int|null $local_id
+ * @property int|null $paquete_id si la cita es parte de un paquete
+ * @property string|null $grupo las citas de un mismo paquete
+ * @property int|null $precio
+ * @property int|null $sesion en un servicio con sesiones, cuál es
+ * @property string|null $estado `reservada`, `confirmada`, `cancelada` o `no_vino`
  */
 class Actividad extends Model
 {
@@ -32,7 +40,10 @@ class Actividad extends Model
 
     protected $table = 'actividades';
 
-    protected $fillable = ['titulo', 'tipo', 'notas', 'vence_at', 'termina_at', 'hecha_at', 'user_id', 'negocio_id', 'contacto_id'];
+    protected $fillable = ['titulo', 'tipo', 'notas', 'vence_at', 'termina_at', 'hecha_at', 'user_id', 'negocio_id', 'contacto_id',
+        'servicio_id', 'profesional_id', 'local_id', 'paquete_id', 'grupo', 'precio', 'sesion', 'estado'];
+
+    public const ESTADOS = ['reservada', 'confirmada', 'cancelada', 'no_vino'];
 
     /** La creó alguien que no tiene la agenda abierta (el agente IA): se avisa a todas, también a la propia. */
     public bool $desdeFuera = false;
@@ -62,7 +73,8 @@ class Actividad extends Model
 
     protected function casts(): array
     {
-        return ['tipo' => TipoActividad::class, 'vence_at' => 'datetime', 'termina_at' => 'datetime', 'hecha_at' => 'datetime'];
+        return ['tipo' => TipoActividad::class, 'vence_at' => 'datetime', 'termina_at' => 'datetime', 'hecha_at' => 'datetime',
+            'precio' => 'integer', 'sesion' => 'integer'];
     }
 
     /** @return BelongsTo<User, $this> */
@@ -83,10 +95,31 @@ class Actividad extends Model
         return $this->belongsTo(Contacto::class);
     }
 
+    /** @return BelongsTo<Servicio, $this> */
+    public function servicio(): BelongsTo
+    {
+        return $this->belongsTo(Servicio::class);
+    }
+
+    /** @return BelongsTo<Profesional, $this> */
+    public function profesional(): BelongsTo
+    {
+        return $this->belongsTo(Profesional::class);
+    }
+
+    /** @return BelongsTo<Servicio, $this> */
+    public function paquete(): BelongsTo
+    {
+        return $this->belongsTo(Servicio::class, 'paquete_id');
+    }
+
     /** @return array<string, mixed> */
     public function paraLaVista(): array
     {
         $this->loadMissing(['negocio', 'contacto', 'responsable']);
+        if ($this->tipo === TipoActividad::Cita) {
+            $this->loadMissing(['servicio', 'profesional', 'paquete']);
+        }
 
         return [
             'id' => $this->id,
@@ -99,6 +132,14 @@ class Actividad extends Model
             'negocio' => $this->negocio ? ['id' => $this->negocio->id, 'titulo' => $this->negocio->titulo] : null,
             'contacto' => $this->contacto ? ['id' => $this->contacto->id, 'nombre' => $this->contacto->nombre] : null,
             'responsable' => $this->responsable ? ['id' => $this->responsable->id, 'nombre' => $this->responsable->name] : null,
+            'cita' => $this->tipo === TipoActividad::Cita ? [
+                'servicio' => $this->servicio ? ['id' => $this->servicio->id, 'nombre' => $this->servicio->nombre, 'sesiones' => $this->servicio->sesiones] : null,
+                'profesional' => $this->profesional ? ['id' => $this->profesional->id, 'nombre' => $this->profesional->nombre, 'foto' => $this->profesional->foto_url] : null,
+                'paquete' => $this->paquete?->nombre,
+                'precio' => $this->precio,
+                'sesion' => $this->sesion,
+                'estado' => $this->estado ?? 'reservada',
+            ] : null,
         ];
     }
 }

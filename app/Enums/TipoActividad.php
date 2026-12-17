@@ -9,6 +9,7 @@ enum TipoActividad: string
     case Reunion = 'reunion';
     case Seguimiento = 'seguimiento';
     case Tarea = 'tarea';
+    case Cita = 'cita';
 
     public function etiqueta(): string
     {
@@ -17,6 +18,7 @@ enum TipoActividad: string
             self::Reunion => 'Reunión',
             self::Seguimiento => 'Seguimiento',
             self::Tarea => 'Tarea',
+            self::Cita => 'Cita',
         };
     }
 }

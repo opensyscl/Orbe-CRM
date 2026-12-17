@@ -2,10 +2,12 @@ import { FilaActividad, grupoDe, NuevaActividad } from '@/components/agenda/acti
 import { claveDia, COLOR_TIPO, lunesDe, sumarDias, titulo } from '@/components/agenda/calendario';
 import { HorarioAgente, PanelGoogle } from '@/components/agenda/conexiones';
 import { EditorActividad, type Edicion } from '@/components/agenda/editor-actividad';
+import { NuevaCita, VerCita } from '@/components/agenda/editor-cita';
 import { MiniCalendario } from '@/components/agenda/mini-calendario';
 import { VistaHoras } from '@/components/agenda/vista-horas';
 import { VistaMes } from '@/components/agenda/vista-mes';
 import { HanamiZona } from '@/components/hanami-zona';
+import { Dialog, DialogBackdrop, DialogContent } from '@/components/ui-hanami/dialog';
 import { ZonaScroll } from '@/components/zona-scroll';
 import { useAgendaEnVivo } from '@/hooks/use-agenda-en-vivo';
 import AppLayout from '@/layouts/app-layout';
@@ -30,7 +32,7 @@ const GRUPOS = [
 
 const CLAVE_TIPOS = 'agenda:tipos-ocultos';
 
-export default function Agenda({ todos, vista, fecha, calendario, pendientes, hechas, tipos, google, horario }: AgendaProps) {
+export default function Agenda({ todos, vista, fecha, calendario, pendientes, hechas, tipos, google, horario, reservas }: AgendaProps) {
     const { auth } = usePage<SharedData>().props;
     useAgendaEnVivo(auth.user.id);
     const [edicion, setEdicionReal] = useState<Edicion | null>(null);
@@ -43,6 +45,12 @@ export default function Agenda({ todos, vista, fecha, calendario, pendientes, he
         setEdicionReal(e);
     }, []);
     const cerrar = useCallback(() => setEdicionReal(null), []);
+    // Las citas se abren en su propio editor; las agenda el Agendador, no el editor de actividades.
+    const [nuevaCita, setNuevaCita] = useState(false);
+    const abierta = edicion && 'actividad' in edicion && edicion.actividad.cita ? edicion.actividad : null;
+    // La versión fresca del servidor: tras confirmar o mover, el diálogo muestra lo nuevo.
+    const cita = abierta ? (calendario.find((a) => a.id === abierta.id) ?? abierta) : null;
+    const tiposEditables = useMemo(() => tipos.filter((t) => t.value !== 'cita'), [tipos]);
 
     // Tipos que el usuario escondió en el filtro; se recuerdan en este navegador.
     const [ocultos, setOcultos] = useState<TipoActividad[]>([]);
@@ -188,11 +196,16 @@ export default function Agenda({ todos, vista, fecha, calendario, pendientes, he
                                 </Button>
                             </div>
                         )}
+                        {reservas && (
+                            <Button onClick={() => setNuevaCita(true)} className="ml-auto h-9! px-4! text-[13px]">
+                                Nueva cita
+                            </Button>
+                        )}
                         <SegmentedControl
                             aria-label="Vista"
                             value={vista}
                             onValueChange={(v) => v && ir({ vista: v as VistaAgenda })}
-                            className="ml-auto"
+                            className={reservas ? undefined : 'ml-auto'}
                         >
                             <SegmentedControlIndicator />
                             <SegmentedControlItem value="dia">Día</SegmentedControlItem>
@@ -217,14 +230,24 @@ export default function Agenda({ todos, vista, fecha, calendario, pendientes, he
                     {vista === 'lista' && <Lista pendientes={pendientes} hechas={hechas} todos={todos} />}
                 </main>
 
-                {edicion && (
+                {edicion && !cita && (
                     <EditorActividad
                         key={'actividad' in edicion ? `a${edicion.actividad.id}` : `n${edicion.dia}${edicion.inicio}`}
                         edicion={edicion}
-                        tipos={tipos}
+                        tipos={tiposEditables}
                         onCerrar={cerrar}
                     />
                 )}
+                <Dialog open={nuevaCita || cita !== null} onOpenChange={(o: boolean) => !o && (setNuevaCita(false), cerrar())}>
+                    <DialogBackdrop />
+                    <DialogContent className="flex max-h-[min(800px,calc(100dvh-48px))] w-[min(560px,calc(100vw-32px))] flex-col overflow-hidden">
+                        {cita ? (
+                            <VerCita key={cita.id} cita={cita} reservas={reservas} onListo={cerrar} />
+                        ) : (
+                            nuevaCita && reservas && <NuevaCita reservas={reservas} dia={fecha} onListo={() => setNuevaCita(false)} />
+                        )}
+                    </DialogContent>
+                </Dialog>
             </HanamiZona>
         </AppLayout>
     );

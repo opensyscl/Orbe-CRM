@@ -6,7 +6,7 @@ import { ABRIR_PROBADOR } from '@/components/inicio/puesta-en-marcha';
 import { PasosDelAgente } from '@/components/pensando';
 import { ZonaScroll } from '@/components/zona-scroll';
 import { useCanalDeEmpresa } from '@/hooks/use-canal-de-empresa';
-import { Add01Icon, ArrowDown01Icon, ArrowUpRight01Icon, BubbleChatIcon, Cancel01Icon, InboxIcon, SentIcon } from '@/lib/iconos';
+import { Add01Icon, ArrowDown01Icon, ArrowUpRight01Icon, BubbleChatIcon, Cancel01Icon, InboxIcon, SentIcon, UserGroupIcon } from '@/lib/iconos';
 import { ENTRA, REACOMODA, SE_VA } from '@/lib/movimiento';
 import { cn } from '@/lib/utils';
 import { type Canal } from '@/types/bandeja';
@@ -98,7 +98,7 @@ function leer(): { abierto: boolean; pestanas: Pestana[]; activa: string } {
 
 const xsrf = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
 
-async function pedir(url: string, cuerpo?: Record<string, unknown>): Promise<Estado> {
+async function pedir<T = Estado>(url: string, cuerpo?: Record<string, unknown>): Promise<T> {
     const r = await fetch(url, {
         method: cuerpo ? 'POST' : 'GET',
         credentials: 'same-origin',
@@ -135,6 +135,20 @@ export function Probador({ solo = false }: { solo?: boolean }) {
     const [enfocar, setEnfocar] = useState<string | null>(null);
     // Lo que se acaba de mandar se ve al tiro, sin esperar al servidor; al llegar el mensaje real conserva la misma
     // clave, así no vuelve a entrar.
+    // Prueba de carga: N clientes escriben a la vez (`ProbadorController::simular`).
+    const [simulacion, setSimulacion] = useState<{ cargando: number } | { listo: number; segundos: number } | { error: string } | null>(null);
+    useEffect(() => {
+        if (!simulacion || 'cargando' in simulacion) return;
+        // El aviso dura lo que tardan en llegar todos.
+        const t = window.setTimeout(() => setSimulacion(null), 'listo' in simulacion ? (simulacion.segundos + 4) * 1000 : 6000);
+        return () => window.clearTimeout(t);
+    }, [simulacion]);
+    const simular = (cantidad: number) => {
+        setSimulacion({ cargando: cantidad });
+        pedir<{ creadas: number; segundos: number }>('/probador/simular', { cantidad, canal: pestana.canal })
+            .then((r) => setSimulacion({ listo: r.creadas, segundos: r.segundos }))
+            .catch((e: Error) => setSimulacion({ error: e.message }));
+    };
     const [pendientes, setPendientes] = useState<Record<string, { clave: string; cuerpo: string; at: string }>>({});
     const alias = useRef(new Map<number, string>());
 
@@ -353,6 +367,23 @@ export function Probador({ solo = false }: { solo?: boolean }) {
                         )}
                     </span>
                 </div>
+                <Menu onAction={(v) => simular(Number(v))}>
+                    <MenuTrigger
+                        aria-label="Simular muchos clientes escribiendo"
+                        title="Simular muchos clientes escribiendo"
+                        disabled={!!simulacion && 'cargando' in simulacion}
+                        className={botonIcono}
+                    >
+                        <HugeiconsIcon icon={UserGroupIcon} size={16} className="size-4" aria-hidden />
+                    </MenuTrigger>
+                    <MenuContent align="end">
+                        {[20, 40].map((n) => (
+                            <MenuItem key={n} value={String(n)} label={`Simular ${n} conversaciones`}>
+                                Simular {n} conversaciones
+                            </MenuItem>
+                        ))}
+                    </MenuContent>
+                </Menu>
                 {pestana.conversacion && (
                     <Link
                         href={`/conversaciones/${pestana.conversacion}`}
@@ -390,6 +421,31 @@ export function Probador({ solo = false }: { solo?: boolean }) {
                     </button>
                 )}
             </header>
+
+            {simulacion && (
+                <p
+                    role="status"
+                    className={cn(
+                        'border-border flex items-center gap-2 border-t px-3.5 py-2 text-xs',
+                        'error' in simulacion ? 'bg-danger/10 text-danger' : 'bg-success/10 text-foreground',
+                    )}
+                >
+                    {'cargando' in simulacion ? (
+                        <>Preparando {simulacion.cargando} clientes…</>
+                    ) : 'listo' in simulacion ? (
+                        <>
+                            <span className="min-w-0 flex-1">
+                                {simulacion.listo} clientes van escribiendo de a uno durante {Math.max(1, Math.round(simulacion.segundos / 60))} min.
+                            </span>
+                            <Link href="/conversaciones" target={solo ? '_blank' : undefined} className="text-primary shrink-0 font-semibold">
+                                Ver la bandeja
+                            </Link>
+                        </>
+                    ) : (
+                        simulacion.error
+                    )}
+                </p>
+            )}
 
             <Pestanas
                 pestanas={pestanas}

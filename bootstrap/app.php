@@ -4,6 +4,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentificarEmpresa;
 use App\Http\Middleware\PideEmpresa;
 use App\Http\Middleware\PideFuncionDelPlan;
+use App\Http\Middleware\PideModulo;
 use App\Http\Middleware\SoloSuperAdmin;
 use App\Models\ErrorCapturado;
 use Illuminate\Foundation\Application;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'plan' => PideFuncionDelPlan::class,
+            'modulo' => PideModulo::class,
             'empresa' => PideEmpresa::class,
             'superadmin' => SoloSuperAdmin::class,
         ]);

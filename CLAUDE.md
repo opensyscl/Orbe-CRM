@@ -45,8 +45,15 @@ clave en credenciales («nuevo-crm · super admin (panel)») y en `NUEVO_CRM_SUP
 - Los estilos (`clean/v2`) sólo aplican dentro de `<HanamiZona>` (`@/components/hanami-zona`), que sigue el modo oscuro.
 - En desarrollo `resources/js/lib/agente.ts` crea el puente: `window.agent` (`snapshot()`, `act()`, `query()`),
   `window.historial` (deshacer lo del agente), herramientas WebMCP y la barra «Agente» abajo a la derecha.
-- **Las pantallas nuevas se hacen con `@hanami/ui`**, para que el agente pueda leerlas y operarlas. Cada control con
-  nombre visible y único; lo que borra o no se deshace, con `data-agent-confirm="¿…?"`; lo privado, en `data-agent-hidden`.
+- **Las pantallas nuevas o rehechas se arman con ui.hanami** (http://localhost:5600, repo `~/root/personal/ui-hanami`):
+  `npx -y shadcn@latest add @ui-hanami/<x> --yes` → `resources/js/components/ui-hanami/`. Después hay que volver a fijar
+  `@ui-sdk/*` en `0.1.0-beta.24`. Estas páginas van sin `HanamiZona` y con el ScrollArea de ui.hanami. Nada de UI a mano.
+  Ejemplo: `pages/reservas/profesionales.tsx`.
+- **Las personas van con avatar real:** `Avatar` de ui.hanami con la foto (`user.avatar`) o, si no hay,
+  `dibujoDeContacto(id)` (`/image/avatars/persona-N.png`). Nunca círculos con iniciales: las iniciales solo van de
+  `AvatarFallback`.
+- Cada control con nombre visible y único, para que el agente pueda leer y operar la pantalla. Lo que borra o no se
+  deshace lleva `data-agent-confirm="¿…?"` y lo privado va en `data-agent-hidden`.
 
 ## Diseño
 

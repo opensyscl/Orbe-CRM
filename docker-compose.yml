@@ -116,7 +116,7 @@ services:
     container_name: nuevocrm_queue
     restart: unless-stopped
     working_dir: /var/www/nuevo-crm
-    command: php artisan queue:work --tries=3 --timeout=90
+    command: php artisan queue:work --tries=3 --timeout=90 --sleep=1
     volumes:
       - .:/var/www/nuevo-crm
     environment:

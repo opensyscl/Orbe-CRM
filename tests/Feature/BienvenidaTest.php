@@ -8,6 +8,7 @@ use App\Models\DireccionCorreo;
 use App\Models\Etapa;
 use App\Models\Negocio;
 use App\Models\User;
+use App\Support\Plan;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as Pedido;
@@ -35,6 +36,22 @@ class BienvenidaTest extends TestCase
     {
         $this->actingAs($this->admin)->get('/agenda')->assertInertia(fn (Assert $p) => $p->where('bienvenida', true));
         $this->actingAs($this->agente)->get('/agenda')->assertInertia(fn (Assert $p) => $p->where('bienvenida', false));
+    }
+
+    public function test_en_prueba_la_bienvenida_sabe_el_plan_y_los_dias_que_quedan()
+    {
+        $this->actingAs($this->admin)->get('/agenda')->assertInertia(fn (Assert $p) => $p->where('plan.prueba', null));
+
+        Plan::asignarAMano('negocio', now()->addDays(14));
+        $this->actingAs($this->admin)->get('/agenda')->assertInertia(fn (Assert $p) => $p
+            ->where('bienvenida', true)->where('plan.id', 'negocio')->where('plan.prueba.dias', 14)->where('plan.prueba.desde', 9990));
+
+        // El último día cuenta 0; al día siguiente vuelve al plan gratis y la prueba queda terminada.
+        $this->travel(14)->days();
+        $this->actingAs($this->admin)->get('/agenda')->assertInertia(fn (Assert $p) => $p->where('plan.id', 'negocio')->where('plan.prueba.dias', 0));
+        $this->travel(1)->days();
+        $this->actingAs($this->admin)->get('/agenda')->assertInertia(fn (Assert $p) => $p
+            ->where('plan.id', config('planes.inicial'))->where('plan.prueba.terminada', true));
     }
 
     public function test_guarda_el_sitio_con_https_y_sigue_al_paso_siguiente()

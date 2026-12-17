@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import { iniciales, tonoDe } from './util';
 
 // Los dibujos de `public/image/avatars` (los mismos de wasin lite), para el contacto sin foto.
-const DIBUJOS = 15;
+export const DIBUJOS = 15;
 
 export function dibujoDeContacto(id: number): string {
     return `/image/avatars/persona-${(Math.abs(id) % DIBUJOS) + 1}.png`;

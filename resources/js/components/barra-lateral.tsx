@@ -6,10 +6,12 @@ import {
     Analytics01Icon,
     ArrowDown01Icon,
     BookOpen01Icon,
+    Briefcase01Icon,
     BubbleChatIcon,
     Calendar03Icon,
     ContactBookIcon,
     Globe02Icon,
+    GridViewIcon,
     Home01Icon,
     InboxIcon,
     PencilEdit02Icon,
@@ -17,7 +19,9 @@ import {
     Search01Icon,
     Settings01Icon,
     SidebarLeft01Icon,
+    Store01Icon,
     Target02Icon,
+    UserGroupIcon,
     WhatsappIcon,
 } from '@/lib/iconos';
 import { EASE_SALIDA, ENTRA, NUMERO, SE_VA } from '@/lib/movimiento';
@@ -53,6 +57,10 @@ export const DESTINOS: Destino[] = [
     { valor: 'contactos', texto: 'Contactos', href: '/contactos', icono: ContactBookIcon, kubai: 'contactBook' },
     { valor: 'ventas', texto: 'Ventas', href: '/ventas', icono: Target02Icon, kubai: 'chartLine' },
     { valor: 'agenda', texto: 'Agenda', href: '/agenda', icono: Calendar03Icon, kubai: 'calendar' },
+    { valor: 'profesionales', texto: 'Profesionales', href: '/reservas/profesionales', icono: UserGroupIcon, kubai: 'userStar' },
+    { valor: 'locales', texto: 'Locales', href: '/reservas/locales', icono: Store01Icon, kubai: 'home' },
+    { valor: 'servicios', texto: 'Servicios', href: '/reservas/servicios', icono: Briefcase01Icon, kubai: 'briefcase' },
+    { valor: 'recursos', texto: 'Recursos', href: '/reservas/recursos', icono: GridViewIcon },
     { valor: 'informes', texto: 'Informes', href: '/informes', icono: Analytics01Icon, kubai: 'chartBar' },
     { valor: 'ajustes', texto: 'Ajustes', href: '/settings/profile', icono: Settings01Icon, kubai: 'settings' },
 ];
@@ -72,6 +80,10 @@ function lugarActual(url: string) {
     if (ruta.startsWith('/informes')) return 'informes';
     if (ruta.startsWith('/ventas')) return 'ventas';
     if (ruta.startsWith('/agenda')) return 'agenda';
+    if (ruta.startsWith('/reservas/profesionales')) return 'profesionales';
+    if (ruta.startsWith('/reservas/locales')) return 'locales';
+    if (ruta.startsWith('/reservas/servicios')) return 'servicios';
+    if (ruta.startsWith('/reservas/recursos')) return 'recursos';
     if (!ruta.startsWith('/conversaciones')) return null;
     const vista = query.get('vista');
     if (vista) return vista;
@@ -333,7 +345,7 @@ function Buscador({ compacto = false }: { compacto?: boolean }) {
 
 /** La barra de la izquierda, como la de Chatwoot: cuenta, buscador, navegación y usuario. */
 export function BarraLateral({ onAtajos, plegada = false, onPlegar }: { onAtajos: () => void; plegada?: boolean; onPlegar?: () => void }) {
-    const { name, auth, porLeer } = usePage<SharedData>().props;
+    const { name, auth, porLeer, modulos } = usePage<SharedData>().props;
     // Cuando llega o se lee un mensaje en la bandeja, se vuelve a pedir sólo el número de «Mi bandeja».
     useEcho(useCanalDeEmpresa('bandeja'), '.bandeja.cambio', () => router.reload({ only: ['porLeer'], async: true }), []);
     const url = usePage().url;
@@ -426,6 +438,14 @@ export function BarraLateral({ onAtajos, plegada = false, onPlegar }: { onAtajos
                 <ItemNav destino={d.contactos} activo={lugar === 'contactos'} />
                 <ItemNav destino={d.ventas} activo={lugar === 'ventas'} />
                 <ItemNav destino={d.agenda} activo={lugar === 'agenda'} />
+                {(modulos?.reservas || auth.puede?.gestionarEquipo) && (
+                    <Grupo texto="Reservas" kubai="notebook" nombre="Grupo Reservas">
+                        <ItemNav destino={d.locales} icono={false} activo={lugar === 'locales'} />
+                        <ItemNav destino={d.profesionales} icono={false} activo={lugar === 'profesionales'} />
+                        <ItemNav destino={d.servicios} icono={false} activo={lugar === 'servicios'} />
+                        <ItemNav destino={d.recursos} icono={false} activo={lugar === 'recursos'} />
+                    </Grupo>
+                )}
                 <ItemNav destino={d.informes} activo={lugar === 'informes'} />
                 <ItemNav destino={d.ajustes} activo={lugar === 'ajustes'} />
             </div>
@@ -608,7 +628,7 @@ function Riel({
     onAtajos: () => void;
     onExpandir?: () => void;
 }) {
-    const { name, auth, porLeer } = usePage<SharedData>().props;
+    const { name, auth, porLeer, modulos } = usePage<SharedData>().props;
 
     return (
         <nav aria-label="Navegación principal" className="text-sidebar-foreground flex h-full min-h-0 flex-col items-center gap-2.5 pt-3 pb-2">
@@ -631,6 +651,13 @@ function Riel({
                 <ItemRiel destino={d.contactos} corto="Contactos" activo={lugar === 'contactos'} />
                 <ItemRiel destino={d.ventas} corto="Ventas" activo={lugar === 'ventas'} />
                 <ItemRiel destino={d.agenda} corto="Agenda" activo={lugar === 'agenda'} />
+                {(modulos?.reservas || auth.puede?.gestionarEquipo) && (
+                    <ItemRiel
+                        destino={d.profesionales}
+                        corto="Reservas"
+                        activo={lugar === 'profesionales' || lugar === 'locales' || lugar === 'servicios' || lugar === 'recursos'}
+                    />
+                )}
                 <ItemRiel destino={d.informes} corto="Informes" activo={lugar === 'informes'} />
                 <span className="flex-1" />
                 <ItemRiel destino={d.ajustes} corto="Ajustes" activo={lugar === 'ajustes'} />

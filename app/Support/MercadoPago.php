@@ -41,7 +41,7 @@ class MercadoPago
             'reason' => config('app.name')." · Plan {$plan} ({$suscripcion->periodo}, {$personas})",
             'external_reference' => "empresa-{$suscripcion->empresa_id}-suscripcion-{$suscripcion->id}",
             'payer_email' => $suscripcion->correo_pagador,
-            'back_url' => route('plan.volver'),
+            'back_url' => self::vuelta(),
             'auto_recurring' => [
                 'frequency' => $suscripcion->periodo === 'anual' ? 12 : 1,
                 'frequency_type' => 'months',
@@ -54,6 +54,17 @@ class MercadoPago
         $suscripcion->update(['mp_preapproval_id' => $respuesta['id']]);
 
         return $respuesta['init_point'] ?? throw new RuntimeException('Mercado Pago no devolvió el link de pago.');
+    }
+
+    /**
+     * A dónde vuelve el cliente después de pagar. MP sólo acepta https: en local (http://localhost) vuelve a la
+     * página de MP y, al abrir Ajustes › Plan, la suscripción pendiente se revisa sola (PlanController::index).
+     */
+    private static function vuelta(): string
+    {
+        $vuelta = route('plan.volver');
+
+        return str_starts_with($vuelta, 'https://') ? $vuelta : 'https://www.mercadopago.cl/subscriptions';
     }
 
     /** Trae la suscripción desde MP y la deja al día aquí. */
@@ -85,10 +96,8 @@ class MercadoPago
             },
         ])->save();
 
-        // Una suscripción nueva activa reemplaza a las anteriores: se cancelan en MP para no cobrar dos veces.
         if ($estado === 'activa') {
-            Suscripcion::query()->where('empresa_id', $suscripcion->empresa_id)->whereKeyNot($suscripcion->id)->whereIn('estado', ['activa', 'pausada', 'manual', 'pendiente'])
-                ->get()->each(fn (Suscripcion $vieja) => self::cancelar($vieja, ahora: true));
+            $suscripcion->reemplazarAnteriores();
         }
 
         return $suscripcion;

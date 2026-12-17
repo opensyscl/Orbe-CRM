@@ -10,6 +10,7 @@ use App\Support\EmpresaActual;
 use App\Support\Facturador;
 use App\Support\Plan;
 use App\Support\PorLeer;
+use App\Support\Reservas;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -67,7 +68,15 @@ class HandleInertiaRequests extends Middleware
             'bienvenida' => fn () => $empresa->hay() && BienvenidaController::pendiente($request),
             // La empresa de quien entra (sus canales en vivo) y su plan: la barra lateral marca lo que no incluye.
             'empresa' => fn () => $empresa->hay() ? $empresa->empresa()?->only(['id', 'nombre']) : null,
-            'plan' => fn () => $request->user() && $empresa->hay() ? ['id' => Plan::actual(), 'nombre' => Plan::datos()['nombre'], 'funciones' => Plan::datos()['funciones']] : null,
+            // `prueba`: un plan activado sin pago con fecha de término (la bienvenida lo cuenta).
+            'plan' => fn () => $request->user() && $empresa->hay() ? [
+                'id' => Plan::actual(),
+                'nombre' => Plan::datos()['nombre'],
+                'funciones' => Plan::datos()['funciones'],
+                'prueba' => Plan::prueba(),
+            ] : null,
+            // Los módulos prendidos: la barra lateral muestra su grupo.
+            'modulos' => fn () => $request->user() && $empresa->hay() ? ['reservas' => Reservas::activo()] : null,
             // El super admin entró como alguien del equipo: la franja para volver.
             'suplantando' => fn () => $request->hasSession() && $request->session()->has('suplantador_id') ? ['nombre' => $request->user()?->name] : null,
             // Facturas por pagar que vencen pronto o ya vencieron: la franja para pagar (sólo a quien gestiona el equipo).

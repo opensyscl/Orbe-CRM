@@ -66,6 +66,15 @@ return [
         'webhook_secret' => env('MERCADOPAGO_WEBHOOK_SECRET'),
     ],
 
+    // Segunda forma de pago: tarjeta internacional en USD. Los productos (mensual y anual) se crean en Polar.
+    'polar' => [
+        'token' => env('POLAR_ACCESS_TOKEN'),
+        'webhook_secret' => env('POLAR_WEBHOOK_SECRET'),
+        'sandbox' => (bool) env('POLAR_SANDBOX', true),
+        'productos' => ['mensual' => env('POLAR_PRODUCTO_MENSUAL'), 'anual' => env('POLAR_PRODUCTO_ANUAL')],
+        'clp_por_usd' => (float) env('POLAR_CLP_POR_USD', 950),
+    ],
+
     'login_prueba' => [
         'email' => env('NUEVO_CRM_EMAIL', 'ti@wasin.ai'),
         'password' => env('NUEVO_CRM_PASSWORD'),

@@ -6,8 +6,12 @@ use App\Enums\TipoActividad;
 use App\Models\Actividad;
 use App\Models\Ajuste;
 use App\Models\Negocio;
+use App\Models\Profesional;
+use App\Models\Servicio;
+use App\Support\Agendador;
 use App\Support\Disponibilidad;
 use App\Support\GoogleCalendar;
+use App\Support\Reservas;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,6 +64,14 @@ class AgendaController extends Controller
                 ], GoogleCalendar::eventos($usuario, $desde, $hasta)) : [],
             ],
             'horario' => Disponibilidad::horario(),
+            // Para agendar citas de Reservas, si la empresa lo tiene prendido.
+            'reservas' => Reservas::activo() ? [
+                'servicios' => Servicio::query()->where('activo', true)->with('profesionales:id')->orderBy('orden')->orderBy('nombre')
+                    ->get(['id', 'nombre', 'tipo', 'precio', 'duracion', 'capacidad', 'sesiones', 'paquete_modo'])
+                    ->map(fn (Servicio $s) => [...$s->only(['id', 'nombre', 'tipo', 'precio', 'duracion', 'capacidad', 'sesiones']), 'profesionales' => $s->profesionales->pluck('id')]),
+                'profesionales' => Profesional::query()->where('activo', true)->orderBy('orden')->orderBy('nombre')->get()
+                    ->map(fn (Profesional $p) => ['id' => $p->id, 'nombre' => $p->nombre, 'foto' => $p->foto_url]),
+            ] : null,
             'tipos' => array_map(fn (TipoActividad $t) => ['value' => $t->value, 'label' => $t->etiqueta()], TipoActividad::cases()),
         ]);
     }
@@ -80,6 +92,17 @@ class AgendaController extends Controller
     public function update(Request $request, Actividad $actividad): RedirectResponse
     {
         $datos = $this->validar($request, nuevo: false);
+        // Una cita que se arrastra pasa por el Agendador: dura lo del servicio y solo cae en una hora libre.
+        if ($actividad->tipo === TipoActividad::Cita && isset($datos['vence_at'])) {
+            // Se soltó en un momento; para el Agendador es la hora en el reloj del local de quien atiende.
+            $local = $datos['vence_at']->copy()->setTimezone(Agendador::zonaDe($actividad->profesional));
+            app(CitaController::class)->reprogramar($actividad, $local->format('Y-m-d'), $local->format('H:i'), $actividad->profesional);
+            unset($datos['vence_at'], $datos['termina_at']);
+        }
+        if ($actividad->tipo === TipoActividad::Cita) {
+            // El tipo de una cita no cambia, y lo que dura lo pone su servicio.
+            unset($datos['tipo'], $datos['termina_at']);
+        }
         if (array_key_exists('hecha', $datos)) {
             $datos['hecha_at'] = $datos['hecha'] ? ($actividad->hecha_at ?? now()) : null;
             unset($datos['hecha']);
@@ -93,8 +116,14 @@ class AgendaController extends Controller
         return back();
     }
 
+    /** Una cita de un paquete se borra con el resto del paquete. */
     public function destroy(Actividad $actividad): RedirectResponse
     {
+        if ($actividad->grupo) {
+            Actividad::query()->where('grupo', $actividad->grupo)->get()->each->delete();
+
+            return back();
+        }
         $actividad->delete();
 
         return back();
@@ -123,7 +152,7 @@ class AgendaController extends Controller
         $requerido = $nuevo ? 'required' : 'sometimes';
         $datos = $request->validate([
             'titulo' => [$requerido, 'string', 'max:160'],
-            'tipo' => ['sometimes', Rule::enum(TipoActividad::class)],
+            'tipo' => ['sometimes', Rule::enum(TipoActividad::class)->except(TipoActividad::Cita)],
             'notas' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'vence' => [$requerido, 'date'],
             'termina' => ['sometimes', 'nullable', 'date', 'after:vence'],

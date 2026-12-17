@@ -34,8 +34,10 @@ export interface SharedData {
     flash: { estado: string | null; aviso: { estado: 'exito' | 'error' | 'atencion' | 'info'; titulo: string; descripcion?: string } | null };
     /** Si a quien entra le toca la bienvenida (components/bienvenida.tsx). */
     bienvenida: boolean;
-    /** El plan de la instalación (config/planes.php). Sin sesión, null. */
-    plan: { id: string; nombre: string; funciones: string[] } | null;
+    /** El plan de la instalación (config/planes.php). Sin sesión, null. `prueba`: activado sin pago y con fecha de término. */
+    plan: { id: string; nombre: string; funciones: string[]; prueba: { hasta: string; dias: number; desde: number; terminada: boolean } | null } | null;
+    /** Los módulos que la empresa prendió (Ajustes › Empresa). */
+    modulos: { reservas: boolean } | null;
     /** La empresa de quien está conectado (null en el panel del super admin sin empresa). */
     empresa: { id: number; nombre: string } | null;
     /** El super admin entró como esta persona. */

@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Enums\AutorMensaje;
 use App\Events\BandejaCambio;
+use App\Jobs\EscribeClienteDePrueba;
 use App\Models\Contacto;
 use App\Models\Conversacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -106,5 +108,32 @@ class ProbadorTest extends TestCase
 
         config(['app.probador' => false]);
         $this->get('/probador')->assertNotFound();
+    }
+
+    public function test_simula_varias_conversaciones_a_la_vez()
+    {
+        Queue::fake();
+        $this->actingAs($this->yo)->postJson('/probador/simular', ['cantidad' => 20, 'canal' => 'whatsapp'])
+            ->assertCreated()
+            ->assertJsonPath('creadas', 20);
+
+        // Llegan de a uno: cada cliente sale 1 a 3 segundos después del anterior.
+        $esperas = [];
+        Queue::assertPushed(EscribeClienteDePrueba::class, function (EscribeClienteDePrueba $job) use (&$esperas) {
+            $esperas[] = (int) round(now()->diffInSeconds($job->delay));
+
+            return true;
+        });
+        $this->assertCount(20, array_unique($esperas));
+        $this->assertSame(0, Conversacion::query()->count());
+
+        Queue::assertPushed(EscribeClienteDePrueba::class, fn ($job) => $job->handle() || true);
+
+        $this->assertSame(20, Conversacion::query()->count());
+        $this->assertSame(20, Contacto::query()->where('atributos->origen', 'probador')->count());
+        $this->assertSame(20, Conversacion::query()->where('no_leidos', 1)->whereHas('mensajes')->count());
+        Event::assertDispatchedTimes(BandejaCambio::class, 20);
+
+        $this->postJson('/probador/simular', ['cantidad' => 500, 'canal' => 'whatsapp'])->assertUnprocessable();
     }
 }

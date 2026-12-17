@@ -31,7 +31,7 @@ class EmpresaTest extends TestCase
     public function test_el_admin_cambia_la_informacion_basica()
     {
         $this->actingAs($this->admin)->get('/settings/empresa')->assertOk()
-            ->assertInertia(fn (Assert $p) => $p->component('settings/empresa', shouldExist: false)->has('empresa.nombre'));
+            ->assertInertia(fn (Assert $p) => $p->component('settings/empresa', shouldExist: false)->has('datos.nombre')->has('empresa.id'));
 
         $this->patch('/settings/empresa', [
             'nombre' => 'Ferretería Sur', 'slug' => 'ferreteria-sur', 'sitio' => 'ferreteriasur.cl', 'descripcion' => 'Herramientas en Concepción',

@@ -7,9 +7,10 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Select } from '@hanami/ui';
 import { Button } from '@hanami/ui/button';
 import { Input } from '@hanami/ui/input';
+import { Switch, SwitchThumb } from '@hanami/ui/switch';
 import { Textarea } from '@hanami/ui/textarea';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 
@@ -22,6 +23,8 @@ type Empresa = {
     rubro: string | null;
     tamano: string | null;
 };
+
+type Modulos = { reservas: { activo: boolean; permitido: boolean; desde: string | null } };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Empresa', href: '/settings/empresa' }];
 
@@ -43,6 +46,55 @@ const TAMANOS = [
     { value: '21-50', label: '21 a 50' },
     { value: '50+', label: 'Más de 50' },
 ];
+
+/** Lo que se prende aparte. Por ahora, Reservas: profesionales con su horario (después, servicios y locales). */
+function SeccionModulos({ modulos, gestiona }: { modulos: Modulos; gestiona: boolean }) {
+    const { reservas } = modulos;
+    const [guardando, setGuardando] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const cambiar = (activo: boolean) => {
+        setGuardando(true);
+        setError(null);
+        router.patch(
+            '/settings/empresa/modulos',
+            { reservas: activo },
+            { preserveScroll: true, onError: (e) => setError(e.reservas ?? null), onFinish: () => setGuardando(false) },
+        );
+    };
+
+    return (
+        <section aria-label="Módulos" className="border-border bg-card grid gap-5 rounded-3xl border p-6">
+            <header className="border-border grid gap-0.5 border-b pb-5">
+                <h2 className="text-base font-semibold">Módulos</h2>
+                <p className="text-muted-foreground text-[13px]">Herramientas que se prenden aparte, según lo que hace tu negocio.</p>
+            </header>
+            <div className="flex items-start gap-4">
+                <div className="grid min-w-0 flex-1 gap-1">
+                    <p className="text-tinta text-sm font-semibold">Reservas</p>
+                    <p className="text-muted-foreground text-[13px] text-pretty">
+                        Para negocios que atienden con hora: tus profesionales, sus horarios y, pronto, los servicios que reservan tus clientes.
+                    </p>
+                    {!reservas.permitido && <p className="text-warning text-[13px]">Viene en el plan {reservas.desde} o superior.</p>}
+                    {error && <p className="text-danger text-[13px]">{error}</p>}
+                    {reservas.activo && (
+                        <Link href="/reservas/profesionales" className="text-primary w-fit text-[13px] font-semibold hover:underline">
+                            Ir a Profesionales
+                        </Link>
+                    )}
+                </div>
+                <Switch
+                    aria-label="Módulo Reservas"
+                    checked={reservas.activo}
+                    onCheckedChange={cambiar}
+                    disabled={!gestiona || guardando || (!reservas.permitido && !reservas.activo)}
+                    {...(reservas.activo ? { 'data-agent-confirm': '¿Apagar Reservas? Profesionales se guarda, pero sale del menú.' } : {})}
+                >
+                    <SwitchThumb />
+                </Switch>
+            </div>
+        </section>
+    );
+}
 
 /** Un campo con su título y una línea que explica para qué sirve, como en AgendaPro. */
 function Campo({ id, titulo, ayuda, error, children }: { id?: string; titulo: string; ayuda?: string; error?: string; children: ReactNode }) {
@@ -176,7 +228,7 @@ function Logo({ logo, nombre, gestiona }: { logo: string | null; nombre: string;
     );
 }
 
-export default function AjustesEmpresa({ empresa, baseChat }: { empresa: Empresa; baseChat: string }) {
+export default function AjustesEmpresa({ datos: empresa, baseChat, modulos }: { datos: Empresa; baseChat: string; modulos: Modulos }) {
     const { auth } = usePage<SharedData>().props;
     const gestiona = auth.puede.gestionarEquipo;
     const [copiado, setCopiado] = useState(false);
@@ -345,6 +397,9 @@ export default function AjustesEmpresa({ empresa, baseChat }: { empresa: Empresa
                             <p className="text-muted-foreground px-2 text-xs">Sólo un administrador puede cambiarla.</p>
                         )}
                     </form>
+                    <div className="mt-8">
+                        <SeccionModulos modulos={modulos} gestiona={gestiona} />
+                    </div>
                 </HanamiZona>
             </SettingsLayout>
         </AppLayout>

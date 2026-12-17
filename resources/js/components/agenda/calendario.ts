@@ -26,11 +26,16 @@ export const COLOR_TIPO: Record<TipoActividad, { fondo: string; punto: string; b
         punto: 'bg-warning',
         borde: 'border-warning!',
         marcado: 'data-checked:border-warning data-checked:bg-warning',
+    },    cita: {
+        fondo: 'bg-primary/10 hover:bg-primary/16',
+        punto: 'bg-primary',
+        borde: 'border-primary!',
+        marcado: 'data-checked:border-primary data-checked:bg-primary',
     },
 };
 
 /** El token del tono de cada tipo, para los chips de evento (`.chip-evento` en app.css). */
-const TONO_TIPO: Record<TipoActividad, string> = { llamada: 'info', reunion: 'purple', seguimiento: 'success', tarea: 'warning' };
+const TONO_TIPO: Record<TipoActividad, string> = { llamada: 'info', reunion: 'purple', seguimiento: 'success', tarea: 'warning', cita: 'primary' };
 
 export type EstadoChip = 'agendada' | 'ahora' | 'hecha' | 'google';
 

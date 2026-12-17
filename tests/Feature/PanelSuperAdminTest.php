@@ -168,7 +168,7 @@ class PanelSuperAdminTest extends TestCase
     {
         $this->actingAs($this->persona($this->propia, super: true));
 
-        $this->get('/superadmin/sistema')->assertOk()->assertInertia(fn (Assert $p) => $p->component('superadmin/sistema')->has('salud', 7));
+        $this->get('/superadmin/sistema')->assertOk()->assertInertia(fn (Assert $p) => $p->component('superadmin/sistema')->has('salud', 8));
         $this->get('/superadmin/bitacora')->assertOk()->assertInertia(fn (Assert $p) => $p->component('superadmin/bitacora'));
         $this->get('/superadmin/anuncios')->assertOk();
     }

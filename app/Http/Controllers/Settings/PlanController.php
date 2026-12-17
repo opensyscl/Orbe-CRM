@@ -14,6 +14,7 @@ use App\Support\EmpresaActual;
 use App\Support\Facturador;
 use App\Support\MercadoPago;
 use App\Support\Plan;
+use App\Support\Polar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,7 @@ class PlanController extends Controller
 
     public function index(): Response
     {
+        self::revisarPendiente();
         $vigente = Suscripcion::vigente();
 
         return Inertia::render('settings/plan', [
@@ -40,6 +42,7 @@ class PlanController extends Controller
                 'periodo' => $vigente->periodo,
                 'monto' => $vigente->monto,
                 'usuarios' => $vigente->usuarios,
+                'proveedor' => $vigente->proveedor,
                 'proximoCobro' => $vigente->proximo_cobro_at?->toIso8601String(),
                 'termina' => $vigente->termina_at?->toIso8601String(),
                 'manual' => $vigente->estado === 'manual',
@@ -51,6 +54,7 @@ class PlanController extends Controller
                 'mensual' => $p['mensual'],
                 'anual' => $p['anual'],
                 'limites' => $p['limites'],
+                'funciones' => $p['funciones'],
                 'contratable' => in_array($id, self::CONTRATABLES, true),
             ])->values(),
             'uso' => collect(Plan::LIMITES)->map(fn (string $nombre, string $clave) => [
@@ -64,10 +68,12 @@ class PlanController extends Controller
             'pagos' => Pago::query()->latest('id')->limit(12)->get()->map(fn (Pago $p) => [
                 'id' => $p->id,
                 'monto' => $p->monto,
+                'moneda' => $p->moneda,
                 'estado' => $p->estado,
                 'fecha' => ($p->pagado_at ?? $p->created_at)->toIso8601String(),
             ]),
             'mercadoPago' => MercadoPago::disponible(),
+            'polar' => Polar::disponible() ? ['clpPorUsd' => (float) config('services.polar.clp_por_usd')] : null,
             'facturas' => Factura::query()->latest('id')->limit(24)->get()->map(fn (Factura $f) => [
                 'id' => $f->id,
                 'titulo' => $f->titulo(),
@@ -87,16 +93,37 @@ class PlanController extends Controller
         ]);
     }
 
-    /** Crea la suscripción y manda a Mercado Pago a pagarla. */
+    /**
+     * Si hay una suscripción de MP esperando, se pregunta cómo va: el aviso puede tardar (o no llegar, en local) y
+     * así el plan se activa apenas se vuelve a esta página.
+     */
+    private static function revisarPendiente(): void
+    {
+        $pendiente = Suscripcion::query()->where('estado', 'pendiente')->where('proveedor', 'mercadopago')
+            ->whereNotNull('mp_preapproval_id')->where('created_at', '>', now()->subDay())->latest('id')->first();
+        if (! $pendiente || ! MercadoPago::disponible()) {
+            return;
+        }
+        try {
+            MercadoPago::sincronizar($pendiente->mp_preapproval_id);
+        } catch (Throwable $e) {
+            Log::info('No se pudo revisar la suscripción pendiente', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /** Crea la suscripción y manda a pagarla: Mercado Pago (CLP) o Polar (tarjeta internacional, USD). */
     public function suscribir(Request $request): HttpResponse
     {
         $datos = $request->validate([
             'plan' => ['required', Rule::in(self::CONTRATABLES)],
             'periodo' => ['required', Rule::in(['mensual', 'anual'])],
+            'pasarela' => ['sometimes', Rule::in(['mercadopago', 'polar'])],
         ]);
+        $polar = ($datos['pasarela'] ?? 'mercadopago') === 'polar';
+        $nombre = $polar ? 'Polar' : 'Mercado Pago';
 
-        if (! MercadoPago::disponible()) {
-            return back()->with('estado', 'Los pagos todavía no están configurados. Falta la clave de Mercado Pago.');
+        if (! ($polar ? Polar::disponible() : MercadoPago::disponible())) {
+            return back()->with('estado', "Los pagos con {$nombre} todavía no están configurados.");
         }
 
         $usuarios = User::query()->delEquipo()->count();
@@ -108,6 +135,7 @@ class PlanController extends Controller
         $suscripcion = Suscripcion::query()->create([
             'plan' => $datos['plan'],
             'periodo' => $datos['periodo'],
+            'proveedor' => $polar ? 'polar' : 'mercadopago',
             'usuarios' => $usuarios,
             'monto' => Plan::monto($datos['plan'], $datos['periodo'], $usuarios),
             'correo_pagador' => $request->user()?->email,
@@ -115,32 +143,37 @@ class PlanController extends Controller
         ]);
 
         try {
-            $link = MercadoPago::suscribir($suscripcion);
+            $link = $polar ? Polar::suscribir($suscripcion) : MercadoPago::suscribir($suscripcion);
         } catch (Throwable $e) {
-            Log::warning('Mercado Pago no creó la suscripción', ['error' => $e->getMessage()]);
+            Log::warning("{$nombre} no creó la suscripción", ['error' => $e->getMessage()]);
             $suscripcion->delete();
 
-            return back()->with('estado', 'Mercado Pago no respondió. Vuelve a intentarlo en un rato.');
+            return back()->with('estado', "{$nombre} no respondió. Vuelve a intentarlo en un rato.");
         }
 
-        Bitacora::anotar('plan.contratar', 'Fue a pagar el plan '.Plan::datos($datos['plan'])['nombre']." ({$datos['periodo']})", ['monto' => $suscripcion->monto]);
+        Bitacora::anotar('plan.contratar', 'Fue a pagar el plan '.Plan::datos($datos['plan'])['nombre']." ({$datos['periodo']}) con {$nombre}", ['monto' => $suscripcion->monto]);
 
         return Inertia::location($link);
     }
 
-    /** Mercado Pago devuelve aquí al cliente después de autorizar (o no) el pago. */
+    /** Mercado Pago (`preapproval_id`) o Polar (`checkout_id`) devuelven aquí al cliente después de pagar (o no). */
     public function volver(Request $request): RedirectResponse
     {
-        $id = (string) $request->query('preapproval_id', '');
+        $preapproval = (string) $request->query('preapproval_id', '');
+        $checkout = (string) $request->query('checkout_id', '');
         try {
-            $suscripcion = $id !== '' && MercadoPago::disponible() ? MercadoPago::sincronizar($id) : null;
+            $suscripcion = match (true) {
+                $checkout !== '' && Polar::disponible() => Polar::volver($checkout),
+                $preapproval !== '' && MercadoPago::disponible() => MercadoPago::sincronizar($preapproval),
+                default => null,
+            };
         } catch (Throwable) {
             $suscripcion = null;
         }
 
         return to_route('plan.index')->with('estado', match ($suscripcion?->estado) {
             'activa' => '¡Listo! Ya tienes el plan '.Plan::datos($suscripcion->plan)['nombre'].'.',
-            'pendiente' => 'Mercado Pago está confirmando el pago. El plan se activa apenas llegue.',
+            'pendiente' => ($checkout !== '' ? 'Polar' : 'Mercado Pago').' está confirmando el pago. El plan se activa apenas llegue.',
             default => 'No se completó el pago. Tu plan sigue igual.',
         });
     }
@@ -166,12 +199,13 @@ class PlanController extends Controller
         $vigente = Suscripcion::vigente();
         abort_if(! $vigente || $vigente->estado === 'manual', 422, 'Este plan no se paga por aquí. Escríbenos para cambiarlo.');
 
+        $nombre = $vigente->proveedor === 'polar' ? 'Polar' : 'Mercado Pago';
         try {
-            MercadoPago::cancelar($vigente);
+            $vigente->cancelarCobro();
         } catch (Throwable $e) {
-            Log::warning('Mercado Pago no canceló la suscripción', ['error' => $e->getMessage()]);
+            Log::warning("{$nombre} no canceló la suscripción", ['error' => $e->getMessage()]);
 
-            return back()->with('estado', 'Mercado Pago no respondió. Vuelve a intentarlo en un rato.');
+            return back()->with('estado', "{$nombre} no respondió. Vuelve a intentarlo en un rato.");
         }
 
         Bitacora::anotar('plan.cancelar', 'Dejó de renovar el plan '.Plan::datos($vigente->plan)['nombre']);
