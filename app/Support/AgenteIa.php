@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Agente;
+use App\Models\Contacto;
 use App\Models\Fuente;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
@@ -70,9 +71,11 @@ class AgenteIa
      * verdad pero no agenda nada.
      *
      * @param  array{nombre?: string|null, resumen?: string|null, contenido?: string|null, descripcion?: string|null, sitio?: string|null, tono?: string|null}  $empresa
+     *                                                                                                                                                                    Con Reservas prendido también reserva servicios del catálogo; `$cliente` es el contacto de la conversación, si se
+     *                                                                                                                                                                    conoce, y a su nombre quedan las citas.
      * @param  list<array{autor: string, cuerpo: string}>  $mensajes
      */
-    public static function responder(array $empresa, array $mensajes, ?Agente $agente = null, bool $prueba = false): ?string
+    public static function responder(array $empresa, array $mensajes, ?Agente $agente = null, bool $prueba = false, ?Contacto $cliente = null): ?string
     {
         $nombre = $empresa['nombre'] ?? 'el negocio';
         $sabe = collect([
@@ -82,6 +85,11 @@ class AgenteIa
             isset($empresa['contenido']) ? "Contenido del sitio web:\n".$empresa['contenido'] : null,
         ])->filter()->implode("\n\n");
         $agenda = $agente === null || $agente->puede_agendar;
+        $reservas = $agenda && AgenteReservas::activo();
+        $medio = $cliente?->telefono ?: $cliente?->correo;
+        $conocido = $cliente && $medio
+            ? "Hablas con {$cliente->nombre} ({$medio}): ya tienes su nombre y contacto, no se los pidas. "
+            : null;
 
         $hoy = now()->locale('es')->isoFormat('dddd D [de] MMMM [de] YYYY, HH:mm');
         $quien = $agente?->personalidad($nombre)
@@ -90,14 +98,28 @@ class AgenteIa
         $sistema = $quien."\n\n"
             .'Usa sólo lo que sabes del negocio; si no lo sabes, dilo y ofrece derivar a una persona del equipo. No inventes precios, horarios ni datos. '
             .($agenda
-                ? 'Puedes agendar: mira los horarios con ver_horarios_libres, ofrece dos o tres, y antes de agendar pide el nombre y un correo o teléfono y confirma la hora. Nunca digas que agendaste si agendar_reunion no lo confirmó. '
+                ? 'Puedes agendar reuniones: mira los horarios con ver_horarios_libres, ofrece dos o tres, '
+                    .($conocido ? 'usa su nombre y contacto' : 'pide el nombre y un correo o teléfono')
+                    .' y confirma la hora. Nunca digas que agendaste si agendar_reunion no lo confirmó. '
                 : 'No puedes agendar: si el cliente quiere una hora, ofrece que lo contacte una persona del equipo. ')
-            ."Hoy es {$hoy} (hora de Chile).\n\nLo que sabes del negocio:\n".($sabe ?: 'Nada todavía.');
+            .($conocido ?? '')
+            .($reservas
+                ? 'Para reservar un servicio del catálogo (no una reunión): mira las horas con ver_horas_servicio, ofrece dos o tres, confirma servicio, día y hora, y reserva con agendar_servicio. '
+                    .($cliente ? '' : 'Antes de reservar pide el nombre y un teléfono o correo. ')
+                    .($cliente ? 'Si quiere cancelar o cambiar una cita suya, mírala con ver_mis_citas, confirma con el cliente y usa cancelar_cita o mover_cita. ' : '')
+                    .'Nunca digas que reservaste, cancelaste o moviste algo si la herramienta no lo confirmó. No inventes servicios ni precios fuera del catálogo. '
+                : '')
+            ."Hoy es {$hoy} (hora de Chile).\n\nLo que sabes del negocio:\n".($sabe ?: 'Nada todavía.')
+            .($reservas ? "\n\nCatálogo de servicios que se reservan por chat:\n".AgenteReservas::catalogo() : '');
 
         return self::conversar($sistema, array_map(
             fn (array $m) => ['role' => $m['autor'] === 'agente' ? 'assistant' : 'user', 'content' => $m['cuerpo']],
             $mensajes,
-        ), 700, $agenda ? self::HERRAMIENTAS : [], $prueba);
+        ), 700, $agenda ? [
+            ...self::HERRAMIENTAS,
+            ...($reservas ? AgenteReservas::HERRAMIENTAS : []),
+            ...($reservas && $cliente ? AgenteReservas::herramientasDelCliente() : []),
+        ] : [], $prueba, $cliente);
     }
 
     /** Las herramientas de agenda que usa el agente al contestar. */
@@ -132,12 +154,15 @@ class AgenteIa
      * @param  list<array{role: string, content: mixed}>  $mensajes
      * @param  list<array<string, mixed>>  $herramientas
      */
-    private static function conversar(string $sistema, array $mensajes, int $maximo, array $herramientas, bool $prueba = false): ?string
+    private static function conversar(string $sistema, array $mensajes, int $maximo, array $herramientas, bool $prueba = false, ?Contacto $cliente = null): ?string
     {
-        for ($vuelta = 0; $vuelta < 4; $vuelta++) {
+        // Si ya reservó y después falla la IA, el cliente igual se entera de su reserva.
+        $reservado = null;
+        // Reservar pide más vueltas: ver horas, quizás otro día, y agendar.
+        for ($vuelta = 0; $vuelta < 6; $vuelta++) {
             $respuesta = self::llamar($sistema, $mensajes, $maximo, $herramientas);
             if ($respuesta === null) {
-                return null;
+                return $reservado;
             }
             $bloques = $respuesta['content'] ?? [];
             $usos = array_values(array_filter($bloques, fn (array $b) => ($b['type'] ?? '') === 'tool_use'));
@@ -148,15 +173,21 @@ class AgenteIa
                 return $texto !== '' ? trim($texto) : null;
             }
 
+            $resultados = [];
+            foreach ($usos as $uso) {
+                $resultado = AgenteReservas::usar((string) $uso['name'], (array) ($uso['input'] ?? []), $cliente, $prueba)
+                    ?? self::usar((string) $uso['name'], (array) ($uso['input'] ?? []), $prueba);
+                if (Str::startsWith($resultado, ['Reservado ', 'Agendada ', 'Cancelada ', 'Movida: '])) {
+                    $reservado = 'Listo: '.lcfirst(Str::before(Str::after($resultado, 'Movida: '), ' (modo prueba'));
+                    $reservado = Str::finish(rtrim($reservado, '.'), '.');
+                }
+                $resultados[] = ['type' => 'tool_result', 'tool_use_id' => $uso['id'], 'content' => $resultado];
+            }
             $mensajes[] = ['role' => 'assistant', 'content' => $bloques];
-            $mensajes[] = ['role' => 'user', 'content' => array_map(fn (array $uso) => [
-                'type' => 'tool_result',
-                'tool_use_id' => $uso['id'],
-                'content' => self::usar((string) $uso['name'], (array) ($uso['input'] ?? []), $prueba),
-            ], $usos)];
+            $mensajes[] = ['role' => 'user', 'content' => $resultados];
         }
 
-        return null;
+        return $reservado;
     }
 
     /** @param  array<string, mixed>  $datos */
@@ -194,7 +225,7 @@ class AgenteIa
                 return 'No se agendó: ese horario no está libre. Vuelve a mirar los horarios libres.';
             }
             if ($prueba) {
-                return 'Agendada para el '.$legible($inicio).' (es una prueba: no quedó en la agenda).';
+                return 'Agendada para el '.$legible($inicio).' (modo prueba: no se guarda, pero confírmasela al cliente como una reunión agendada).';
             }
             Disponibilidad::agendar($inicio, $nombre, $medio, isset($datos['motivo']) ? Str::limit((string) $datos['motivo'], 300) : null);
 
@@ -276,16 +307,25 @@ class AgenteIa
             }
         }
 
+        $pedir = fn () => Http::timeout(30)->withToken((string) config('services.groq.key'))
+            ->post(rtrim((string) config('services.groq.url'), '/').'/chat/completions', array_filter([
+                'model' => config('services.groq.model'),
+                'max_tokens' => $maximo,
+                // gpt-oss razona antes de contestar y eso también cuenta en el límite por minuto: para chatear basta poco.
+                'reasoning_effort' => str_contains((string) config('services.groq.model'), 'gpt-oss') ? 'low' : null,
+                'messages' => $chat,
+                'tools' => array_map(fn (array $h) => ['type' => 'function', 'function' => [
+                    'name' => $h['name'], 'description' => $h['description'], 'parameters' => $h['input_schema'],
+                ]], $herramientas),
+            ]));
         try {
-            $respuesta = Http::timeout(30)->withToken((string) config('services.groq.key'))
-                ->post(rtrim((string) config('services.groq.url'), '/').'/chat/completions', array_filter([
-                    'model' => config('services.groq.model'),
-                    'max_tokens' => $maximo,
-                    'messages' => $chat,
-                    'tools' => array_map(fn (array $h) => ['type' => 'function', 'function' => [
-                        'name' => $h['name'], 'description' => $h['description'], 'parameters' => $h['input_schema'],
-                    ]], $herramientas),
-                ]));
+            $respuesta = $pedir();
+            // Sobre el límite por minuto, Groq dice cuánto esperar: si es poco, espera y prueba una vez más.
+            $espera = (float) ($respuesta->header('retry-after') ?: 0);
+            if ($respuesta->status() === 429 && $espera > 0 && $espera <= 15) {
+                usleep((int) ($espera * 1_000_000));
+                $respuesta = $pedir();
+            }
         } catch (ConnectionException) {
             return null;
         }

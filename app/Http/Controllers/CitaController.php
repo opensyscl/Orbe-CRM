@@ -8,14 +8,13 @@ use App\Models\Contacto;
 use App\Models\Profesional;
 use App\Models\Servicio;
 use App\Support\Agendador;
+use App\Support\Citas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Las citas de Reservas en la Agenda: las horas libres de un servicio, agendar, reprogramar y cambiar en qué va
@@ -72,16 +71,13 @@ class CitaController extends Controller
 
         $servicio = Servicio::query()->with('recursos')->findOrFail($datos['servicio_id']);
         $profesional = isset($datos['profesional_id']) ? Profesional::query()->with('servicios:id')->findOrFail($datos['profesional_id']) : null;
-        $plan = $this->planOFalla($servicio, $profesional, $datos['fecha'], $datos['hora']);
-
-        DB::transaction(function () use ($datos, $servicio, $plan) {
+        // Primero se mira si la hora sirve, para no dejar un contacto nuevo si no se agenda.
+        Citas::plan($servicio, $profesional, $datos['fecha'], $datos['hora']);
+        DB::transaction(function () use ($datos, $servicio, $profesional) {
             $contacto = isset($datos['contacto_id'])
                 ? Contacto::query()->findOrFail($datos['contacto_id'])
                 : Contacto::create(['nombre' => trim($datos['contacto_nuevo']), 'telefono' => $datos['telefono'] ?? null, 'correo' => $datos['correo'] ?? null]);
-            $grupo = count($plan) > 1 ? (string) Str::uuid() : null;
-            foreach ($plan as $parte) {
-                $this->crear($parte, $contacto, $servicio->tipo === 'paquete' ? $servicio : null, $grupo, $datos['notas'] ?? null);
-            }
+            Citas::agendar($servicio, $profesional, $datos['fecha'], $datos['hora'], $contacto, $datos['notas'] ?? null);
         });
 
         return back()->with('estado', "Agendaste {$servicio->nombre} el {$this->dia($datos['fecha'])} a las {$datos['hora']}.");
@@ -97,17 +93,15 @@ class CitaController extends Controller
             'hora' => ['required_with:fecha', 'date_format:H:i'],
             'profesional_id' => ['nullable', 'integer', Rule::exists('profesionales', 'id')],
         ]);
-        $grupo = $actividad->grupo ? Actividad::query()->where('grupo', $actividad->grupo)->orderBy('vence_at')->get() : collect([$actividad]);
-
         if (isset($datos['estado'])) {
-            $grupo->each(fn (Actividad $a) => $a->update(['estado' => $datos['estado']]));
+            Citas::grupo($actividad)->each(fn (Actividad $a) => $a->update(['estado' => $datos['estado']]));
         }
 
         if (isset($datos['fecha'])) {
             $profesional = array_key_exists('profesional_id', $datos)
                 ? ($datos['profesional_id'] ? Profesional::query()->with('servicios:id')->findOrFail($datos['profesional_id']) : null)
                 : $actividad->profesional;
-            $this->reprogramar($actividad, $datos['fecha'], $datos['hora'], $profesional);
+            Citas::reprogramar($actividad, $datos['fecha'], $datos['hora'], $profesional);
 
             return back()->with('estado', "Quedó para el {$this->dia($datos['fecha'])} a las {$datos['hora']}.");
         }
@@ -115,76 +109,8 @@ class CitaController extends Controller
         return back();
     }
 
-    /**
-     * La mueve a otra hora (y otro profesional, si se dice) solo si el Agendador la deja: dura lo del servicio y vuelve a
-     * quedar reservada. La fecha y la hora son las del reloj del local. También la usa la Agenda al arrastrar una cita.
-     */
-    public function reprogramar(Actividad $actividad, string $fecha, string $hora, ?Profesional $profesional): void
-    {
-        $servicio = $actividad->paquete ?? $actividad->servicio;
-        if (! $servicio) {
-            throw ValidationException::withMessages(['hora' => 'El servicio de esta cita ya no existe: no se puede mover.']);
-        }
-        $servicio->load('recursos');
-        $grupo = $actividad->grupo ? Actividad::query()->where('grupo', $actividad->grupo)->orderBy('vence_at')->get() : collect([$actividad]);
-        $plan = $this->planOFalla($servicio, $profesional, $fecha, $hora, $actividad);
-        DB::transaction(function () use ($grupo, $plan) {
-            foreach ($plan as $i => $parte) {
-                $grupo->get($i)?->update([
-                    'vence_at' => $parte['inicio'], 'termina_at' => $parte['fin'],
-                    'profesional_id' => $parte['profesional']->id, 'local_id' => $parte['profesional']->local_id,
-                    'user_id' => $parte['profesional']->user_id, 'estado' => 'reservada',
-                ]);
-            }
-        });
-    }
-
-    /** @return list<array{servicio: Servicio, profesional: Profesional, inicio: Carbon, fin: Carbon, precio: int}> */
-    private function planOFalla(Servicio $servicio, ?Profesional $profesional, string $fecha, string $hora, ?Actividad $ignorar = null): array
-    {
-        $porQue = null;
-        $plan = (new Agendador($fecha, $ignorar?->id, $ignorar?->grupo))->plan($servicio, $profesional, $hora, $porQue);
-        if ($plan === null) {
-            throw ValidationException::withMessages(['hora' => $porQue ?? 'Esa hora no está libre.']);
-        }
-
-        return $plan;
-    }
-
     private function dia(string $fecha): string
     {
         return Carbon::createFromFormat('Y-m-d', $fecha)->translatedFormat('l j \\d\\e F');
-    }
-
-    /** @param  array{servicio: Servicio, profesional: Profesional, inicio: Carbon, fin: Carbon, precio: int}  $parte */
-    private function crear(array $parte, Contacto $contacto, ?Servicio $paquete, ?string $grupo, ?string $notas): Actividad
-    {
-        $s = $parte['servicio'];
-        // En un servicio con sesiones, cuál le toca: al terminar un pack, parte otro.
-        $sesion = null;
-        if ($s->tipo === 'sesiones' && $s->sesiones) {
-            $previas = Actividad::query()->where('servicio_id', $s->id)->where('contacto_id', $contacto->id)
-                ->where(fn ($q) => $q->whereNull('estado')->orWhere('estado', '!=', 'cancelada'))->count();
-            $sesion = $previas % $s->sesiones + 1;
-        }
-
-        return Actividad::create([
-            'titulo' => "{$s->nombre} · {$contacto->nombre}",
-            'tipo' => TipoActividad::Cita,
-            'notas' => $notas ? trim($notas) : null,
-            'vence_at' => $parte['inicio'],
-            'termina_at' => $parte['fin'],
-            'user_id' => $parte['profesional']->user_id,
-            'contacto_id' => $contacto->id,
-            'servicio_id' => $s->id,
-            'profesional_id' => $parte['profesional']->id,
-            'local_id' => $parte['profesional']->local_id,
-            'paquete_id' => $paquete?->id,
-            'grupo' => $grupo,
-            // El pack de sesiones se cobra en la primera.
-            'precio' => $sesion > 1 ? 0 : $parte['precio'],
-            'sesion' => $sesion,
-            'estado' => 'reservada',
-        ]);
     }
 }

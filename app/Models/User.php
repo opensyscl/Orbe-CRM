@@ -101,7 +101,7 @@ class User extends Authenticatable
     }
 
     /** Los avisos por correo que se pueden prender o apagar, con su valor de siempre. */
-    public const AVISOS = ['asignacion' => true, 'mencion' => true];
+    public const AVISOS = ['asignacion' => true, 'mencion' => true, 'citas' => true];
 
     /** @return array<string, bool> */
     public function avisos(): array

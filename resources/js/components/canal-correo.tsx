@@ -15,7 +15,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState, type FormEvent } from 'react';
 
 export type DireccionCorreo = { id: number; direccion: string; nombre: string | null; entrada: string; recibido: string | null };
-type Aviso = 'asignacion' | 'mencion';
+type Aviso = 'asignacion' | 'mencion' | 'citas';
 export type DatosCorreo = {
     direcciones: DireccionCorreo[];
     remitente: { nombre: string; responder_a: string | null };
@@ -363,6 +363,11 @@ function RemitenteForm({ remitente, puedeEditar }: { remitente: DatosCorreo['rem
 const AVISOS: { clave: Aviso; titulo: string; detalle: string }[] = [
     { clave: 'asignacion', titulo: 'Cuando te asignan una conversación', detalle: 'Te llega un correo con el contacto y un enlace para abrirla.' },
     { clave: 'mencion', titulo: 'Cuando te mencionan en una nota', detalle: 'Te llega la nota con quién te mencionó y en qué conversación.' },
+    {
+        clave: 'citas',
+        titulo: 'Cuando el agente IA agenda, cancela o cambia una cita tuya',
+        detalle: 'Te llega el cliente, el servicio y la hora, con un enlace a la agenda. En pantalla te avisa igual.',
+    },
 ];
 
 /** Los avisos de cada persona: se guardan al tiro, sin botón. */

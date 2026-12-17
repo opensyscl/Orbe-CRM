@@ -21,7 +21,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { claveDia, claveHora } from './calendario';
 
 type Hora = { hora: string; profesional_id: number | null; cupos: number | null };
-type Cliente = { id: number; nombre: string; detalle: string | null };
+export type Cliente = { id: number; nombre: string; detalle: string | null };
 
 export const ESTADOS: Record<EstadoCita, { texto: string; variante: 'secondary' | 'success' | 'destructive' | 'warning' }> = {
     reservada: { texto: 'Reservada', variante: 'secondary' },
@@ -53,7 +53,7 @@ function useHoras(servicio: string, profesional: string, fecha: string, ignorar?
 }
 
 /** Los clientes que calzan con lo escrito, con una espera corta para no preguntar en cada tecla. */
-function useClientes(texto: string) {
+export function useClientes(texto: string) {
     const [lista, setLista] = useState<Cliente[]>([]);
     const [buscando, setBuscando] = useState(false);
     useEffect(() => {

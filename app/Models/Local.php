@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $telefono_secundario
  * @property string|null $descripcion
  * @property string|null $portada ruta en el disco `public`
+ * @property list<string>|null $correos_stock quiénes reciben el aviso de stock bajo
  * @property-read string|null $portada_url
  */
 class Local extends Model
@@ -37,12 +38,12 @@ class Local extends Model
 
     protected $fillable = [
         'nombre', 'direccion', 'direccion_extra', 'zona_horaria', 'telefono', 'whatsapp', 'correo', 'horario', 'activo',
-        'en_linea', 'a_domicilio', 'telefono_secundario', 'descripcion', 'portada',
+        'en_linea', 'a_domicilio', 'telefono_secundario', 'descripcion', 'portada', 'correos_stock',
     ];
 
     protected function casts(): array
     {
-        return ['whatsapp' => 'boolean', 'horario' => 'array', 'activo' => 'boolean', 'en_linea' => 'boolean', 'a_domicilio' => 'boolean'];
+        return ['whatsapp' => 'boolean', 'horario' => 'array', 'correos_stock' => 'array', 'activo' => 'boolean', 'en_linea' => 'boolean', 'a_domicilio' => 'boolean'];
     }
 
     protected function portadaUrl(): Attribute

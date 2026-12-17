@@ -9,6 +9,7 @@ use App\Models\Negocio;
 use App\Models\Profesional;
 use App\Models\Servicio;
 use App\Support\Agendador;
+use App\Support\Citas;
 use App\Support\Disponibilidad;
 use App\Support\GoogleCalendar;
 use App\Support\Reservas;
@@ -96,7 +97,7 @@ class AgendaController extends Controller
         if ($actividad->tipo === TipoActividad::Cita && isset($datos['vence_at'])) {
             // Se soltó en un momento; para el Agendador es la hora en el reloj del local de quien atiende.
             $local = $datos['vence_at']->copy()->setTimezone(Agendador::zonaDe($actividad->profesional));
-            app(CitaController::class)->reprogramar($actividad, $local->format('Y-m-d'), $local->format('H:i'), $actividad->profesional);
+            Citas::reprogramar($actividad, $local->format('Y-m-d'), $local->format('H:i'), $actividad->profesional);
             unset($datos['vence_at'], $datos['termina_at']);
         }
         if ($actividad->tipo === TipoActividad::Cita) {

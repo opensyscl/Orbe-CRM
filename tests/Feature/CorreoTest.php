@@ -40,7 +40,7 @@ class CorreoTest extends TestCase
             ->has('correo.direcciones', 1)
             ->where('correo.direcciones.0.direccion', 'hola@empresa.cl')
             ->where('correo.direcciones.0.recibido', null)
-            ->where('correo.avisos', ['asignacion' => true, 'mencion' => true])
+            ->where('correo.avisos', ['asignacion' => true, 'mencion' => true, 'citas' => true])
             ->where('correo.puedeEditar', false));
     }
 
@@ -79,7 +79,7 @@ class CorreoTest extends TestCase
 
     public function test_cada_uno_cambia_sus_avisos()
     {
-        $this->actingAs($this->agente)->patch('/settings/canales/correo/avisos', ['asignacion' => false, 'mencion' => true])->assertRedirect();
+        $this->actingAs($this->agente)->patch('/settings/canales/correo/avisos', ['asignacion' => false, 'mencion' => true, 'citas' => true])->assertRedirect();
 
         $this->assertFalse($this->agente->fresh()->quiereAviso('asignacion'));
         $this->assertTrue($this->agente->fresh()->quiereAviso('mencion'));

@@ -121,7 +121,17 @@ function Imagenes({
 }
 
 /** Un campo de pesos con el «$» delante y los miles con punto. */
-function Pesos({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder?: string; label?: string }) {
+export function Pesos({
+    value,
+    onChange,
+    placeholder,
+    label,
+}: {
+    value: string;
+    onChange: (v: string) => void;
+    placeholder?: string;
+    label?: string;
+}) {
     return (
         <InputGroup>
             <InputGroupAddon>
@@ -612,9 +622,7 @@ export function EditorServicio({
         paquete_modo: s?.paquete_modo ?? 'secuencial',
         restriccion: s?.restriccion ?? ('ninguna' as Restriccion),
         restriccion_datos: {
-            semana:
-                s?.restriccion_datos.semana ??
-                DIAS.map((_, i) => ({ dia: i + 1, activo: i < 5, desde: '09:00', hasta: '13:00' })),
+            semana: s?.restriccion_datos.semana ?? DIAS.map((_, i) => ({ dia: i + 1, activo: i < 5, desde: '09:00', hasta: '13:00' })),
             horas: s?.restriccion_datos.horas ?? ['09:00'],
             dias: s?.restriccion_datos.dias ?? [1, 2, 3, 4, 5],
         },

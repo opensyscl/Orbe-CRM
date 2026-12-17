@@ -16,6 +16,9 @@ use App\Http\Controllers\InicioController;
 use App\Http\Controllers\MercadoPagoController;
 use App\Http\Controllers\PolarController;
 use App\Http\Controllers\ProbadorController;
+use App\Http\Controllers\Productos\CargaProductosController;
+use App\Http\Controllers\Productos\ProductoController;
+use App\Http\Controllers\Productos\VentaProductoController;
 use App\Http\Controllers\Reservas\GrupoController;
 use App\Http\Controllers\Reservas\LocalController;
 use App\Http\Controllers\Reservas\ProfesionalController;
@@ -136,6 +139,30 @@ Route::middleware(['auth', 'empresa'])->group(function () {
             Route::post('profesionales/{profesional}/jornadas', [ProfesionalController::class, 'jornada'])->name('profesionales.jornadas.store');
             Route::delete('profesionales/{profesional}/jornadas/{jornada}', [ProfesionalController::class, 'quitarJornada'])
                 ->scopeBindings()->name('profesionales.jornadas.destroy');
+        });
+    });
+
+    // Productos: el inventario de cada local y su historial. Todo el equipo ve y mueve stock; sólo quien gestiona el
+    // equipo crea, edita o borra productos.
+    Route::middleware(['plan:agenda', 'modulo:reservas'])->prefix('productos')->name('productos.')->group(function () {
+        Route::get('/', [ProductoController::class, 'index'])->name('index');
+        Route::get('movimientos', [ProductoController::class, 'movimientos'])->name('movimientos');
+        Route::get('descargar', [ProductoController::class, 'descargar'])->name('descargar');
+        Route::post('{producto}/stock', [ProductoController::class, 'ajustar'])->whereNumber('producto')->name('stock');
+        Route::post('{producto}/vender', [VentaProductoController::class, 'vender'])->whereNumber('producto')->name('vender');
+        Route::get('ventas', [VentaProductoController::class, 'index'])->name('ventas');
+        Route::get('ventas/descargar', [VentaProductoController::class, 'descargar'])->name('ventas.descargar');
+        Route::get('plantilla', [CargaProductosController::class, 'plantilla'])->name('plantilla');
+        Route::middleware('can:'.Rol::PERMISO_EQUIPO)->group(function () {
+            Route::post('/', [ProductoController::class, 'store'])->name('store');
+            Route::put('alarmas', [ProductoController::class, 'alarmas'])->name('alarmas');
+            Route::post('carga', [CargaProductosController::class, 'cargar'])->middleware('throttle:10,1')->name('carga');
+            Route::patch('ventas/{venta}/anular', [VentaProductoController::class, 'anular'])->name('ventas.anular');
+            Route::post('opciones', [ProductoController::class, 'opcion'])->name('opciones.store');
+            Route::delete('opciones/{opcion}', [ProductoController::class, 'quitarOpcion'])->name('opciones.destroy');
+            Route::put('{producto}', [ProductoController::class, 'update'])->whereNumber('producto')->name('update');
+            Route::patch('{producto}/estado', [ProductoController::class, 'estado'])->whereNumber('producto')->name('estado');
+            Route::delete('{producto}', [ProductoController::class, 'destroy'])->whereNumber('producto')->name('destroy');
         });
     });
 

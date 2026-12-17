@@ -1,9 +1,11 @@
 import { IconoKubai, type NombreKubai } from '@/components/icono-kubai';
 import { SimboloOrbe } from '@/components/marca-orbe';
 import { MenuCuenta } from '@/components/menu-cuenta';
+import { useAvisosPersonales } from '@/hooks/use-avisos-personales';
 import { useCanalDeEmpresa } from '@/hooks/use-canal-de-empresa';
 import {
     Analytics01Icon,
+    Archive02Icon,
     ArrowDown01Icon,
     BookOpen01Icon,
     Briefcase01Icon,
@@ -61,6 +63,9 @@ export const DESTINOS: Destino[] = [
     { valor: 'locales', texto: 'Locales', href: '/reservas/locales', icono: Store01Icon, kubai: 'home' },
     { valor: 'servicios', texto: 'Servicios', href: '/reservas/servicios', icono: Briefcase01Icon, kubai: 'briefcase' },
     { valor: 'recursos', texto: 'Recursos', href: '/reservas/recursos', icono: GridViewIcon },
+    { valor: 'inventario', texto: 'Inventario', href: '/productos', icono: Archive02Icon },
+    { valor: 'movimientos', texto: 'Movimiento de stock', href: '/productos/movimientos', icono: Archive02Icon },
+    { valor: 'ventas-productos', texto: 'Venta de productos', href: '/productos/ventas', icono: Archive02Icon },
     { valor: 'informes', texto: 'Informes', href: '/informes', icono: Analytics01Icon, kubai: 'chartBar' },
     { valor: 'ajustes', texto: 'Ajustes', href: '/settings/profile', icono: Settings01Icon, kubai: 'settings' },
 ];
@@ -84,6 +89,9 @@ function lugarActual(url: string) {
     if (ruta.startsWith('/reservas/locales')) return 'locales';
     if (ruta.startsWith('/reservas/servicios')) return 'servicios';
     if (ruta.startsWith('/reservas/recursos')) return 'recursos';
+    if (ruta.startsWith('/productos/movimientos')) return 'movimientos';
+    if (ruta.startsWith('/productos/ventas')) return 'ventas-productos';
+    if (ruta.startsWith('/productos')) return 'inventario';
     if (!ruta.startsWith('/conversaciones')) return null;
     const vista = query.get('vista');
     if (vista) return vista;
@@ -348,6 +356,8 @@ export function BarraLateral({ onAtajos, plegada = false, onPlegar }: { onAtajos
     const { name, auth, porLeer, modulos } = usePage<SharedData>().props;
     // Cuando llega o se lee un mensaje en la bandeja, se vuelve a pedir sólo el número de «Mi bandeja».
     useEcho(useCanalDeEmpresa('bandeja'), '.bandeja.cambio', () => router.reload({ only: ['porLeer'], async: true }), []);
+    // Las citas que el agente IA reserva, cancela o mueve por chat le avisan a quien atiende.
+    useAvisosPersonales(auth.user.id);
     const url = usePage().url;
     const lugar = lugarActual(url);
     const d = Object.fromEntries(DESTINOS.map((x) => [x.valor, x])) as Record<string, Destino>;
@@ -444,6 +454,13 @@ export function BarraLateral({ onAtajos, plegada = false, onPlegar }: { onAtajos
                         <ItemNav destino={d.profesionales} icono={false} activo={lugar === 'profesionales'} />
                         <ItemNav destino={d.servicios} icono={false} activo={lugar === 'servicios'} />
                         <ItemNav destino={d.recursos} icono={false} activo={lugar === 'recursos'} />
+                    </Grupo>
+                )}
+                {(modulos?.reservas || auth.puede?.gestionarEquipo) && (
+                    <Grupo texto="Productos" kubai="inbox" nombre="Grupo Productos">
+                        <ItemNav destino={d.inventario} icono={false} activo={lugar === 'inventario'} />
+                        <ItemNav destino={d.movimientos} icono={false} activo={lugar === 'movimientos'} />
+                        <ItemNav destino={d['ventas-productos']} icono={false} activo={lugar === 'ventas-productos'} />
                     </Grupo>
                 )}
                 <ItemNav destino={d.informes} activo={lugar === 'informes'} />
@@ -656,6 +673,13 @@ function Riel({
                         destino={d.profesionales}
                         corto="Reservas"
                         activo={lugar === 'profesionales' || lugar === 'locales' || lugar === 'servicios' || lugar === 'recursos'}
+                    />
+                )}
+                {(modulos?.reservas || auth.puede?.gestionarEquipo) && (
+                    <ItemRiel
+                        destino={d.inventario}
+                        corto="Productos"
+                        activo={lugar === 'inventario' || lugar === 'movimientos' || lugar === 'ventas-productos'}
                     />
                 )}
                 <ItemRiel destino={d.informes} corto="Informes" activo={lugar === 'informes'} />

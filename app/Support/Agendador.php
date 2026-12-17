@@ -44,6 +44,9 @@ class Agendador
     /** @var array<int, list<array{0: Carbon, 1: Carbon}>> los eventos de Google de cada usuario, ya pedidos */
     private array $google = [];
 
+    /** Agenda el cliente (o el agente IA por él): solo los profesionales que reciben reservas en línea. */
+    private bool $enLinea = false;
+
     /** @var Collection<int, JornadaEspecial> */
     private Collection $jornadas;
 
@@ -73,6 +76,14 @@ class Agendador
             ->get();
         $this->jornadas = JornadaEspecial::query()->whereDate('fecha', $fecha)->get();
         $this->locales = Local::query()->get()->keyBy('id');
+    }
+
+    /** Como reserva el cliente: sin los profesionales que solo agenda el equipo. */
+    public function enLinea(): static
+    {
+        $this->enLinea = true;
+
+        return $this;
     }
 
     /** La zona horaria en que atiende: la de su local o, sin local, la de la app. */
@@ -135,6 +146,9 @@ class Agendador
         }
         if (! $p->activo) {
             return "{$p->nombre} está inactivo.";
+        }
+        if ($this->enLinea && ! $p->en_linea) {
+            return "A {$p->nombre} solo le agenda el equipo.";
         }
         if (! $p->servicios->contains('id', $s->id)) {
             return "{$p->nombre} no hace {$s->nombre}.";
@@ -383,7 +397,7 @@ class Agendador
     /** @return Collection<int, Profesional> */
     private function quienesHacen(Servicio $s): Collection
     {
-        return $s->profesionales()->where('activo', true)->with('servicios:id')->orderBy('orden')->orderBy('nombre')->get();
+        return $s->profesionales()->where('activo', true)->when($this->enLinea, fn ($q) => $q->where('en_linea', true))->with('servicios:id')->orderBy('orden')->orderBy('nombre')->get();
     }
 
     private function cuposLibres(Servicio $s, Carbon $inicio): int

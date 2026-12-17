@@ -63,7 +63,7 @@ class ContestarConAgente implements ShouldQueue
             return;
         }
 
-        $respuesta = AgenteIa::responder(BienvenidaController::empresa(), $historia, $agente);
+        $respuesta = AgenteIa::responder(BienvenidaController::empresa(), $historia, $agente, cliente: $conversacion->contacto);
         // Mientras pensaba pudo pausarse el bot o llegar otro mensaje: entonces no contesta.
         $conversacion->refresh();
         if ($respuesta === null || $conversacion->bot_pausado || $conversacion->mensajes()->where('privado', false)->latest('id')->value('id') !== $this->mensajeId) {
